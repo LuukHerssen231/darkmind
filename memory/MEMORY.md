@@ -1,0 +1,1 @@
+- [MCP Server Diagnosis](memory/mcp-server-diagnosis.json) — Server startup and connection issues

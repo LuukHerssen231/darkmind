@@ -1,0 +1,8 @@
+# DM-DOC-002 — фактические SHA-256 изменённых документов (пересчитаны после всех правок).
+# Самоссылочный хеш отчёта внутри отчёта не хранится: этот файл обновляется последним.
+e27cada0bdfdc5901d0e6fd250d83aa57f1b08a12efbba4d689bdf16ba22653f  README.md
+3697e60ee737dabc2805b3ab9a143e0f4c50abcbbc7973f79a32586084496d27  RELEASE_STATUS.md
+28632533cb2ef7226ae7f075d4441f344848a1f1ada1e078eda18d6f0fd654a7  DM_DOC_002_FINAL_REPORT.md
+3f55f9b1899e814b60374b3a9448a81b638ffed82e27b3a6a9fdbcb9a6294ffc  DM_PRODUCTION_GATE_REVIEW.md
+ed767dd4fcd97d0dd747e83396f79bac5bdea11f7f82f18bfbf4bd4e88474347  DM_VERIFY_003_FINAL_REPORT.md
+2b507fd8f283c9e5b603b2b6121f55ad999b91c58f338ea6bfa4e0bbfc4a9db8  DM_DOC_001_FINAL_DOCUMENTATION_REVIEW.md

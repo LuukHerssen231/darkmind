@@ -1,0 +1,45 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: darkmind_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres-test-only
+      DARKMIND_RUNTIME_PASSWORD: runtime-test-only
+      DARKMIND_WORKER_PASSWORD: worker-test-only
+      DARKMIND_PROVISIONER_PASSWORD: provisioner-test-only
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d darkmind_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+  migrate:
+    image: python:3.12-slim
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DARKMIND_MIGRATION_DSN: postgresql://postgres:postgres-test-only@db:5432/darkmind_test
+    command: ["sh", "-lc", "pip install -q -r requirements-test.txt && python scripts/verify_static.py && python scripts/migrate.py"]
+  tests:
+    image: python:3.12-slim
+    working_dir: /work
+    volumes:
+      - .:/work:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DARKMIND_ADMIN_DSN: postgresql://postgres:postgres-test-only@db:5432/darkmind_test
+      DARKMIND_APP_DSN: postgresql://darkmind_runtime_login:runtime-test-only@db:5432/darkmind_test
+      DARKMIND_WORKER_DSN: postgresql://darkmind_worker_login:worker-test-only@db:5432/darkmind_test
+      DARKMIND_PROVISIONER_DSN: postgresql://darkmind_provisioner_login:provisioner-test-only@db:5432/darkmind_test
+      DARKMIND_TEST_HMAC_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    command: ["sh", "-lc", "pip install -q -r requirements-test.txt && pytest -q"]

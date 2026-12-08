@@ -1,0 +1,23 @@
+{
+  "name": "mcp-server-diagnosis",
+  "description": "Diagnosis of darkmind-vision-mcp server failure",
+  "metadata": {
+    "type": "project"
+  },
+  "diagnosis": {
+    "issue": "MCP server showing 'Failed' status and crashing on startup",
+    "root_cause": "File extension mismatch: .cjs file with ES module syntax (import statements) in a package.json with type: 'module'",
+    "steps_taken": [
+      "1. Checked .mcp.json configuration - command, args, working directory, and environment were correct",
+      "2. Verified Node.js version (v22.23.5) was compatible",
+      "3. Confirmed FCC endpoint was reachable on localhost:8082",
+      "4. Examined server logs - stdout was empty, stderr showed server startup messages",
+      "5. Identified multiple node processes running",
+      "6. Found that server was exiting with code 1 due to ES module/CommonJS conflict",
+      "7. Discovered package.json had 'type': 'module' which made Node treat .cjs files as ES modules",
+      "8. Fixed by removing 'type': 'module' from package.json and ensuring CommonJS syntax"
+    ],
+    "resolution": "Server now runs correctly as CommonJS module, listening on port 8082",
+    "verification": "Server process running, port 8082 listening, no crash on startup"
+  }
+}

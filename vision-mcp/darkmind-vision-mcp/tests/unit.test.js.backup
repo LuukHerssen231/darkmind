@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+/**
+ * Unit Tests for DARKMIND Vision MCP
+ * Tests: validation, MIME detection, schema parsing
+ */
+
+import { describe, it, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, writeFile, mkdtemp, rm } from 'fs/promises';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import {
+  detectMimeType,
+  validateImageFile,
+  AnalyzeImageInputSchema,
+  CompareImagesInputSchema,
+  InspectUIInputSchema,
+  createImageMessage,
+  createCompareMessage,
+  buildVisionPayload,
+  SUPPORTED_MIME_TYPES,
+  SUPPORTED_EXTENSIONS,
+  MAX_IMAGE_SIZE,
+} from '../src/index.js';
+
+let testDir;
+
+// Helper to create test image files with proper magic bytes
+async function createTestImage(filename, magicBytes, size = 100) {
+  const buffer = Buffer.alloc(size);
+  magicBytes.forEach((byte, i) => buffer[i] = byte);
+  await writeFile(join(testDir, filename), buffer);
+  return join(testDir, filename);
+}
+
+describe('MIME Type Detection', () => {
+  it('detects PNG from magic bytes', () => {
+    const pngHeader = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    assert.equal(detectMimeType(pngHeader), 'image/png');
+  });
+
+  it('detects JPEG from magic bytes', () => {
+    const jpegHeader = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]);
+    assert.equal(detectMimeType(jpegHeader), 'image/jpeg');
+  });
+
+  it('detects WEBP from magic bytes', () => {
+    const webpHeader = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00,
+      0x57, 0x45, 0x42, 0x50
+    ]);
+    assert.equal(detectMimeType(webpHeader), 'image/webp');
+  });
+
+  it('returns octet-stream for unknown formats', () => {
+    const unknown = Buffer.from([0x00, 0x01, 0x02, 0x03]);
+    assert.equal(detectMimeType(unknown), 'application/octet-stream');
+  });
+
+  it('handles truncated buffers gracefully', () => {
+    const truncated = Buffer.from([0x89]);
+    assert.equal(detectMimeType(truncated), 'application/octet-stream');
+  });
+});
+
+describe('Zod Schema Validation (v4)', () => {
+  it('validates analyze_image input with defaults', () => {
+    const result = AnalyzeImageInputSchema.parse({ image_path: '/test/image.png' });
+    assert.equal(result.image_path, '/test/image.png');
+    assert.equal(result.prompt, 'Describe this image in detail.');
+    assert.equal(result.max_tokens, 1024);
+    assert.equal(result.temperature, 0.7);
+  });
+
+  it('validates analyze_image input with custom values', () => {
+    const result = AnalyzeImageInputSchema.parse({
+      image_path: '/test/image.png',
+      prompt: 'Custom prompt',
+      max_tokens: 2048,
+      temperature: 0.5,
+    });
+    assert.equal(result.prompt, 'Custom prompt');
+    assert.equal(result.max_tokens, 2048);
+    assert.equal(result.temperature, 0.5);
+  });
+
+  it('rejects analyze_image without image_path', () => {
+    assert.throws(() => AnalyzeImageInputSchema.parse({}), /image_path/);
+  });
+
+  it('rejects analyze_image with invalid max_tokens', () => {
+    assert.throws(() => AnalyzeImageInputSchema.parse({
+      image_path: '/test.png',
+      max_tokens: 5000,
+    }), /max_tokens/);
+  });
+
+  it('rejects analyze_image with invalid temperature', () => {
+    assert.throws(() => AnalyzeImageInputSchema.parse({
+      image_path: '/test.png',
+      temperature: 3,
+    }), /temperature/);
+  });
+
+  it('validates compare_images input', () => {
+    const result = CompareImagesInputSchema.parse({
+      image_path_1: '/test/1.png',
+      image_path_2: '/test/2.png',
+    });
+    assert.equal(result.image_path_1, '/test/1.png');
+    assert.equal(result.image_path_2, '/test/2.png');
+    assert.equal(result.prompt, 'Compare these two images and describe the differences.');
+  });
+
+  it('rejects compare_images with missing paths', () => {
+    assert.throws(() => CompareImagesInputSchema.parse({ image_path_1: '/test/1.png' }), /image_path_2/);
+  });
+
+  it('validates inspect_ui input', () => {
+    const result = InspectUIInputSchema.parse({
+      image_path: '/test/ui.png',
+      element_description: 'button',
+    });
+    assert.equal(result.element_description, 'button');
+    assert.equal(result.temperature, 0.3); // lower default for UI
+  });
+});
+
+describe('Image Validation', () => {
+  beforeEach(async () => {
+    testDir = await mkdtemp(join(tmpdir(), 'vision-mcp-test-'));
+  });
+
+  afterEach(async () => {
+    await rm(testDir, { recursive: true, force: true });
+  });
+
+  it('rejects non-existent file', async () => {
+    await assert.rejects(validateImageFile('/nonexistent/path.png'), /Image file not found/);
+  });
+
+  it('rejects empty file', async () => {
+    const emptyFile = join(testDir, 'empty.png');
+    await writeFile(emptyFile, Buffer.alloc(0));
+    await assert.rejects(validateImageFile(emptyFile), /Image file is empty/);
+  });
+
+  it('rejects file exceeding size limit', async () => {
+    const largeFile = join(testDir, 'large.png');
+    const buffer = Buffer.alloc(MAX_IMAGE_SIZE + 1);
+    buffer[0] = 0x89; buffer[1] = 0x50; buffer[2] = 0x4E; buffer[3] = 0x47;
+    buffer[4] = 0x0D; buffer[5] = 0x0A; buffer[6] = 0x1A; buffer[7] = 0x0A;
+    await writeFile(largeFile, buffer);
+    await assert.rejects(validateImageFile(largeFile), /too large/);
+  });
+
+  it('rejects unsupported extension', async () => {
+    const gifFile = join(testDir, 'test.gif');
+    await writeFile(gifFile, Buffer.from('GIF87a'));
+    await assert.rejects(validateImageFile(gifFile), /Unsupported image format/);
+  });
+
+  it('rejects unsupported MIME type (wrong magic bytes)', async () => {
+    const fakePng = join(testDir, 'fake.png');
+    await writeFile(fakePng, Buffer.from('not a png'));
+    await assert.rejects(validateImageFile(fakePng), /Unsupported MIME type/);
+  });
+
+  it('accepts valid PNG', async () => {
+    const pngFile = await createTestImage('valid.png', [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    const result = await validateImageFile(pngFile);
+    assert.equal(result.mimeType, 'image/png');
+    assert.ok(result.base64);
+    assert.ok(result.size > 0);
+  });
+
+  it('accepts valid JPEG', async () => {
+    const jpgFile = await createTestImage('valid.jpg', [0xFF, 0xD8, 0xFF]);
+    const result = await validateImageFile(jpgFile);
+    assert.equal(result.mimeType, 'image/jpeg');
+  });
+
+  it('accepts valid WEBP', async () => {
+    const webpFile = await createTestImage('valid.webp', [
+      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00,
+      0x57, 0x45, 0x42, 0x50
+    ]);
+    const result = await validateImageFile(webpFile);
+    assert.equal(result.mimeType, 'image/webp');
+  });
+
+  it('handles case-insensitive extensions', async () => {
+    const pngUpper = await createTestImage('test.PNG', [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    const result = await validateImageFile(pngUpper);
+    assert.equal(result.mimeType, 'image/png');
+  });
+});
+
+describe('Message Building', () => {
+  it('creates single image message in Anthropic format', () => {
+    const msg = createImageMessage('Analyze this', 'base64data', 'image/png');
+    assert.equal(msg.role, 'user');
+    assert.equal(msg.content.length, 2);
+    assert.equal(msg.content[0].type, 'text');
+    assert.equal(msg.content[0].text, 'Analyze this');
+    assert.equal(msg.content[1].type, 'image_url');
+    assert.equal(msg.content[1].image_url.url, 'data:image/png;base64,base64data');
+  });
+
+  it('creates compare message with two images', () => {
+    const msg = createCompareMessage('Compare', 'b64a', 'image/png', 'b64b', 'image/jpeg');
+    assert.equal(msg.content.length, 3);
+    assert.ok(msg.content[1].image_url.url.includes('image/png'));
+    assert.ok(msg.content[2].image_url.url.includes('image/jpeg'));
+  });
+
+  it('builds vision payload with all parameters', () => {
+    const payload = buildVisionPayload('test-model', [{ role: 'user', content: 'hi' }], 512, 0.5);
+    assert.equal(payload.model, 'test-model');
+    assert.equal(payload.max_tokens, 512);
+    assert.equal(payload.temperature, 0.5);
+    assert.equal(payload.stream, false);
+  });
+});
+
+describe('Constants', () => {
+  it('has correct supported MIME types', () => {
+    assert.deepEqual(SUPPORTED_MIME_TYPES, ['image/png', 'image/jpeg', 'image/webp']);
+  });
+
+  it('has correct supported extensions', () => {
+    assert.deepEqual(SUPPORTED_EXTENSIONS, ['.png', '.jpg', '.jpeg', '.webp']);
+  });
+
+  it('has 20MB size limit', () => {
+    assert.equal(MAX_IMAGE_SIZE, 20 * 1024 * 1024);
+  });
+});
+
+console.log('Running unit tests...');

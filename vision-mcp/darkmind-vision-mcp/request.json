@@ -1,0 +1,23 @@
+{
+    "temperature":  0.7,
+    "messages":  [
+                     {
+                         "content":  [
+                                         {
+                                             "text":  "What do you see in this image? Describe it briefly.",
+                                             "type":  "text"
+                                         },
+                                         {
+                                             "image_url":  {
+                                                               "url":  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAYAAACtWK6eAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAATpSURBVHhe7dnhiVsHEIXRLS8FpZz0klbSiYMgIuayvraMYazLOfD9WYlnhnnD2vjjC/BNH/kD4H8OBAoHAoUDgcKBQOFAoHAgUDgQKBwIFA4ECgcChQOBwoFA4UCgcCBQOBAoHAgUDgQKBwKFA4HCgUDhQKBwIFA4ECgcCBQOBAoHAoUDgcKBQOFAoHAgUDgQKBwIFA4ECgcChQOBwoFA4UCgcCBQOBAoHAgUDgQKBwKFA4HCgUDhQKBwIFA4ECgcCBQzB/Lxod+pFTOj5IJ024qZUXJBum3FzCi5IN22YmaUXJBuWzEzSi5It62YGSUXpNtWzIySC9JtK2ZGyQXpthUzo+SCdNuKmVFyQbptxcwouSDdtmJmlFyQblsxM0ouSLetmBklF6TbVsyMkgvSbStmRskF6bYVM6PkgnTbiplRckG6bcXMKLkg3bZiZpRckG5bMTNKLki3rZgZJRek21bMjJIL0m0rZkbJBem2FTOj5IJ024qZUXJBum3FzCi5IN22YmaUXJBuWzEzSi5It62YGSUXpNtWzIySC9JtK2ZGyQXpthUzo+SCdNuKmVFyQbptxcwouSDdtmJmlFyQblsxM0ouSLetmBklF6TbVsyMkgvSbStmRskF6bYVM6PkgnTbiplRckG6bcXMKLmg7/f3l4+Pj+/053/f/euTz77un3j2Z99//Oxn/uz3bMXMKLmg13u+1Pnz732WPV7sz77bXvpXnv8erZgZJRf0eu0lbZ9lj+89fkPkz5+/NfK3zaNXnv8erZgZJRf0eu0lbZ993ePl/9aBtH70+e/TiplRckGv117S9ln2xwvfffbK89+jFTOj5IJer72kn/2j+9njIPL7zyN5lp9n7c9+z1bMjJILer32krbPWs+/cj371l+9fvb5v28rZkbJBb1ee0nbZz/a8xmfHcmveP7v1YqZUXJBr9de0vbZKz2e8XhW/vxXPf/3acXMKLmg12svafvsle/5DfJuZkbJBb1ee0nbZ9nje5/9w/3xjM9+/vzsR5//Hq2YGSUX9HrtJX1+9q3yr03P/01v3/ns+fnz923FzCi5IN22YmaUXJBuWzEzSi5It62YGSUXpNtWzIySC9JtK2ZGyQXpthUzo+SCdNuKmVFyQbptxcwouSDdtmJmlFyQblsxM0ouSLetmBklF6TbVsyMkgvSbStmRskF6bYVM6PkgnTbiplRckG6bcXMKLkg3bZiZpRckG5bMTNKLki3rZgZJRek21bMjJIL0m0rZkbJBem2FTOj5IJ024qZUXJBum3FzCi5IN22YmaUXJBuWzEzSi5It62YGSUXpNtWzIySC9JtK2ZGyQXpthUzo+SCdNuKmVFyQbptxcwouSDdtmJmlFyQblsxM0ouSLetmBklF6TbVsyMkgvSbStmRskF6bYVM6PkgnTbiplRckG6bcXMKLkg3bZiZpRckG5bMTNKLki3rZgZJRek21bMjJIL0m0rhkaBX8+BQOFAoHAgUDgQKBwIFA4ECgcChQOBwoFA4UCgcCBQOBAoHAgUDgQKBwKFA4HCgUDhQKBwIFA4ECgcCBQOBAoHAoUDgcKBQOFAoHAgUDgQKBwIFA4ECgcChQOBwoFA4UCgcCBQOBAoHAgUDgQKBwKFA4HCgUDhQKBwIFA4ECgcCBQOBAoHAoUDgcKBQPEvI7doWe+A+kMAAAAASUVORK5CYII="
+                                                           },
+                                             "type":  "image_url"
+                                         }
+                                     ],
+                         "role":  "user"
+                     }
+                 ],
+    "stream":  false,
+    "model":  "anthropic/nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "max_tokens":  150
+}

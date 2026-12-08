@@ -1,0 +1,16 @@
+{
+  "name": "darkmind-vision-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DARKMIND Vision MCP bridge for Windows clipboard images and FCC Anthropic Messages API",
+  "scripts": {
+    "start": "node src/index.cjs",
+    "test": "node --experimental-vm-modules --test-concurrency=1 tests/unit.test.js",
+    "test:watch": "node --watch --experimental-vm-modules --test-concurrency=1 tests/unit.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "clipboardy": "^5.3.2",
+    "zod": "^4.6.7"
+  }
+}

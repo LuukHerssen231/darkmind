@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "darkmind-vision": {
+      "command": "C:\\Users\\Exostrider\\AppData\\Local\\pi-node\\current\\node.exe",
+      "args": ["D:\\AI_Projects\\DARKMIND\\DARKMIND_MAIN\\vision-mcp\\darkmind-vision-mcp\\src\\index.js"],
+      "env": {
+        "FCC_BASE_URL": "http://127.0.0.1:8082",
+        "FCC_AUTH_TOKEN": "freecc",
+        "VISION_MODEL": "anthropic/nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+    }
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "name": "darkmind-vision-mcp",
+  "version": "0.1.0",
+  "description": "DARKMIND Vision MCP Server - Connects Claude Code to FCC (127.0.0.1:8082) → NVIDIA Nemotron 3.5 Super VL 120B",
+  "server": {
+    "command": "node",
+    "args": ["src/index.js"],
+    "cwd": "${workspaceFolder}/vision-mcp/darkmind-vision-mcp",
+    "env": {
+      "NODE_ENV": "production"
+    }
+  },
+  "tools": [
+    {
+      "name": "analyze_image",
+      "description": "Analyze a single image using NVIDIA Nemotron 3.5 Super VL 120B via FCC. Supports PNG, JPEG, WEBP up to 20MB.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "image_path": {
+            "type": "string",
+            "description": "Path to the image file (local absolute or relative path)"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Analysis prompt/instruction for the vision model",
+            "default": "Describe this image in detail."
+          },
+          "max_tokens": {
+            "type": "number",
+            "description": "Maximum tokens in response",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 1024
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Sampling temperature (0-2)",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.7
+          }
+        },
+        "required": ["image_path"]
+      }
+    },
+    {
+      "name": "compare_images",
+      "description": "Compare two images using NVIDIA Nemotron 3.5 Super VL 120B via FCC. Identifies differences, similarities, and changes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "image_path_1": {
+            "type": "string",
+            "description": "Path to the first image file"
+          },
+          "image_path_2": {
+            "type": "string",
+            "description": "Path to the second image file"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Comparison prompt/instruction for the vision model",
+            "default": "Compare these two images and describe the differences."
+          },
+          "max_tokens": {
+            "type": "number",
+            "description": "Maximum tokens in response",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 1024
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Sampling temperature (0-2)",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.7
+          }
+        },
+        "required": ["image_path_1", "image_path_2"]
+      }
+    },
+    {
+      "name": "inspect_ui",
+      "description": "Inspect UI elements from a screenshot using NVIDIA Nemotron 3.5 Super VL 120B via FCC. Analyzes layout, components, text, and interactive elements.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "image_path": {
+            "type": "string",
+            "description": "Path to the UI screenshot file"
+          },
+          "element_description": {
+            "type": "string",
+            "description": "Optional specific element or area to focus on",
+            "default": ""
+          },
+          "max_tokens": {
+            "type": "number",
+            "description": "Maximum tokens in response",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 1024
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Sampling temperature (0-2), lower for more precise UI analysis",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.3
+          }
+        },
+        "required": ["image_path"]
+      }
+    },
+    {
+      "name": "analyze_clipboard",
+      "description": "Analyze image currently in Windows clipboard (from Win+Shift+S screenshot). Uses clipboardy or PowerShell fallback.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Analysis prompt/instruction for the vision model",
+            "default": "Describe this clipboard image in detail."
+          },
+          "max_tokens": {
+            "type": "number",
+            "description": "Maximum tokens in response",
+            "minimum": 1,
+            "maximum": 4096,
+            "default": 1024
+          },
+          "temperature": {
+            "type": "number",
+            "description": "Sampling temperature (0-2)",
+            "minimum": 0,
+            "maximum": 2,
+            "default": 0.7
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "transport": "stdio",
+  "requirements": {
+    "node": ">=18.0.0",
+    "fcc": "Free Claude Code server running at http://127.0.0.1:8082",
+    "model": "anthropic/nvidia_nim/nvidia/nemotron-3.5-super-vl-120b-a12b"
+  },
+  "security": {
+    "max_image_size_mb": 20,
+    "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"],
+    "allowed_extensions": [".png", ".jpg", ".jpeg", ".webp"],
+    "local_paths_only": true,
+    "no_network_access": true,
+    "no_shell_execution": true
+  }
+}

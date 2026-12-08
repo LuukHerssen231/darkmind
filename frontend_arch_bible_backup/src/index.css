@@ -1,0 +1,282 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-darkmind-border-primary;
+  }
+
+  body {
+    @apply bg-darkmind-bg-primary text-darkmind-text-primary;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-darkmind-border-primary rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-darkmind-border-secondary;
+  }
+
+  /* Focus visible for keyboard navigation */
+  :focus-visible {
+    @apply outline-none ring-2 ring-darkmind-accent-blue ring-offset-2 ring-offset-darkmind-bg-primary;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-darkmind-accent-blue/30 text-darkmind-text-primary;
+  }
+}
+
+@layer components {
+  /* Button variants */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium transition-all duration-fast rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darkmind-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-darkmind-bg-primary disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-darkmind-accent-blue text-darkmind-text-inverse hover:bg-darkmind-accent-blueHover active:bg-darkmind-accent-blue/90;
+  }
+
+  .btn-secondary {
+    @apply btn bg-darkmind-bg-tertiary text-darkmind-text-primary hover:bg-darkmind-bg-hover active:bg-darkmind-bg-active border border-darkmind-border-primary;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary active:bg-darkmind-bg-active;
+  }
+
+  .btn-destructive {
+    @apply btn bg-darkmind-accent-red text-darkmind-text-inverse hover:bg-darkmind-accent-red/90 active:bg-darkmind-accent-red;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-body-sm gap-1.5;
+  }
+
+  .btn-md {
+    @apply px-4 py-2 text-body gap-2;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-body-lg gap-2.5;
+  }
+
+  .btn-icon {
+    @apply p-2;
+  }
+
+  /* Input variants */
+  .input {
+    @apply w-full bg-darkmind-bg-secondary border border-darkmind-border-primary text-darkmind-text-primary placeholder-darkmind-text-muted rounded-lg px-3 py-2 text-body transition-colors duration-fast;
+    @apply hover:border-darkmind-border-secondary focus:border-darkmind-accent-blue focus:ring-2 focus:ring-darkmind-accent-blue/20 focus:outline-none;
+    @apply disabled:bg-darkmind-bg-hover disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .input-error {
+    @apply border-darkmind-border-error focus:border-darkmind-accent-red focus:ring-darkmind-accent-red/20;
+  }
+
+  /* Card variants */
+  .card {
+    @apply bg-darkmind-bg-secondary border border-darkmind-border-primary rounded-xl;
+  }
+
+  .card-elevated {
+    @apply card bg-darkmind-bg-tertiary shadow-lg;
+  }
+
+  /* Sidebar item */
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-body text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors duration-fast cursor-pointer;
+  }
+
+  .sidebar-item-active {
+    @apply bg-darkmind-bg-hover text-darkmind-text-primary font-medium;
+  }
+
+  /* Top bar */
+  .top-bar {
+    @apply h-14 bg-darkmind-bg-secondary/80 backdrop-blur-sm border-b border-darkmind-border-primary sticky top-0 z-sticky;
+  }
+
+  /* Mode badge */
+  .mode-badge {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-body-sm font-medium transition-colors duration-fast cursor-pointer;
+  }
+
+  .mode-badge-active {
+    @apply bg-darkmind-accent-purpleLight text-darkmind-accent-purple;
+  }
+
+  .mode-badge-inactive {
+    @apply bg-darkmind-bg-tertiary text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    @apply absolute z-tooltip px-2 py-1 text-caption bg-darkmind-bg-tertiary border border-darkmind-border-primary rounded-md shadow-lg whitespace-nowrap opacity-0 invisible transition-opacity duration-fast pointer-events-none;
+  }
+
+  .tooltip-visible {
+    @apply opacity-100 visible;
+  }
+
+  /* Divider */
+  .divider {
+    @apply h-px bg-darkmind-border-primary;
+  }
+
+  .divider-vertical {
+    @apply w-px h-full bg-darkmind-border-primary;
+  }
+}
+
+/* Chat-specific components */
+@layer components {
+  /* Markdown rendering */
+  .markdown-content {
+    @apply text-body text-darkmind-text-primary space-y-3;
+  }
+
+  .markdown-content p {
+    @apply leading-relaxed;
+  }
+
+  .markdown-content strong {
+    @apply font-semibold text-darkmind-text-primary;
+  }
+
+  .markdown-content em {
+    @apply italic;
+  }
+
+  .markdown-content code.inline-code {
+    @apply px-1.5 py-0.5 text-body-sm bg-darkmind-bg-secondary border border-darkmind-border-primary rounded font-mono text-darkmind-accent-blue;
+  }
+
+  .markdown-content pre {
+    @apply bg-darkmind-bg-secondary border border-darkmind-border-primary rounded-lg overflow-x-auto p-4 my-3;
+  }
+
+  .markdown-content pre code {
+    @apply text-body-sm font-mono text-darkmind-text-primary block whitespace-pre;
+  }
+
+  .markdown-content h4, .markdown-content h5, .markdown-content h6 {
+    @apply font-semibold text-darkmind-text-primary mt-4 mb-2;
+  }
+
+  .markdown-content h4 { @apply text-h5; }
+  .markdown-content h5 { @apply text-h6; }
+  .markdown-content h6 { @apply text-body font-medium; }
+
+  .markdown-content ul, .markdown-content ol {
+    @apply pl-6 space-y-1;
+  }
+
+  .markdown-content ul { @apply list-disc; }
+  .markdown-content ol { @apply list-decimal; }
+
+  .markdown-content li {
+    @apply leading-relaxed;
+  }
+
+  .markdown-content blockquote {
+    @apply border-l-4 border-darkmind-accent-blue pl-4 py-1 my-3 text-darkmind-text-secondary italic;
+  }
+
+  .markdown-content hr {
+    @apply border-darkmind-border-primary my-6;
+  }
+
+  .markdown-content a {
+    @apply text-darkmind-accent-blue hover:underline;
+  }
+
+  /* Suggestion chips */
+  .suggestion-chip {
+    @apply w-full btn btn-secondary justify-start gap-2 px-3 py-2 text-body-sm hover:bg-darkmind-bg-hover transition-colors;
+  }
+
+  /* Empty state */
+  .empty-chat-suggestion {
+    @apply w-full btn btn-secondary justify-start gap-2 px-3 py-2 text-body-sm hover:bg-darkmind-bg-hover transition-colors;
+  }
+
+  /* Streaming animation */
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+  }
+
+  .animate-bounce {
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+
+  /* Capsule tag for demo badge */
+  .text-capsule {
+    @apply px-1.5 py-0.5 text-caption rounded-full;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-in {
+    animation: animateIn 200ms ease-out;
+  }
+
+  .animate-out {
+    animation: animateOut 150ms ease-in;
+  }
+
+  @keyframes animateIn {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes animateOut {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

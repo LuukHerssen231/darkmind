@@ -1,0 +1,4 @@
+DARKMIND Vision MCP Server started (stdio transport)
+Tools available: analyze_image, compare_images, inspect_ui
+FCC endpoint: http://127.0.0.1:8082/v1/chat/completions
+Model: nvidia/nemotron-3.5-super-vl-120b
