@@ -65,7 +65,6 @@ export function MainLayout() {
         <TopBar
           sidebarWidth={sidebarWidth}
           onSearch={handleSearch}
-          user={{ name: 'Exostrider', email: 'exostrider@darkmind.example' }}
           isSidebarOpen={sidebarOpen}
           onSidebarToggle={() => setSidebarOpen(!sidebarOpen)}
         />
@@ -73,7 +72,7 @@ export function MainLayout() {
         {/* Page Content + Right Panel */}
         <div className="flex-1 flex overflow-hidden">
           {/* Center Workspace */}
-          <main className="flex-1 min-w-0 flex flex-col lg:pr-80">
+          <main className="flex-1 min-w-0 flex flex-col lg:pr-72">
             <div className="flex-1 overflow-y-auto p-6">
               <Outlet />
             </div>

@@ -1,6 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { Modal } from '@/components/ui/Modal';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 
 type AppMode = 'ai-workspace' | 'darkmind';
 
@@ -47,6 +50,12 @@ const HelpIcon = ({ className }: { className?: string }) => (
 const CrownIcon = ({ className }: { className?: string }) => (
   <svg className={cn("w-5 h-5", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m10-14v4m-2-2h4m-10 10v4m0-4h4m4-4v4m0 4h-4" />
+  </svg>
+);
+
+const ChevronDownIcon = ({ className }: { className?: string }) => (
+  <svg className={cn("w-3 h-3", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
   </svg>
 );
 
@@ -130,6 +139,50 @@ export function Sidebar({
 }: SidebarProps) {
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUrl(URL.createObjectURL(file));
+    setShowAvatarModal(false);
+    e.target.value = '';
+  };
+
+  const subscriptionTiers = [
+    {
+      id: 'free' as const,
+      name: 'Free',
+      price: '0 ₽/мес',
+      description: 'Базовый доступ к DARKMIND',
+      features: ['Базовые запросы', 'История сообщений', 'Экспорт чатов'],
+    },
+    {
+      id: 'lite' as const,
+      name: 'Lite',
+      price: '299 ₽/мес',
+      description: 'Для комфортной повседневной работы',
+      features: ['Всё из Free', 'Приоритетная очередь', 'Больше токенов'],
+    },
+    {
+      id: 'pro' as const,
+      name: 'Pro',
+      price: '799 ₽/мес',
+      description: 'Полный набор функций для команд',
+      features: ['Всё из Lite', 'Режим DARKMIND', 'Обучение на файлах', 'Аналитика в реальном времени'],
+    },
+    {
+      id: 'ultra' as const,
+      name: 'Ultra',
+      price: '1 999 ₽/мес',
+      description: 'Безлимит и приоритетная поддержка',
+      features: ['Всё из Pro', 'Безлимит запросов', 'Приватные модели', 'Поддержка 24/7'],
+    },
+  ];
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 1024);
@@ -178,81 +231,118 @@ export function Sidebar({
         {/* Mode Switcher */}
         {!isCollapsed && (
           <div className="space-y-2 mb-4" role="group" aria-label="Выбор режима">
-            {modeItems.map((mode) => (
-              <button
-                key={mode.id}
-                onClick={() => onModeChange(mode.id as AppMode)}
-                className={cn(
-                  'w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-left',
-                  activeMode === mode.id
-                    ? 'bg-gradient-to-r from-darkmind-accent-purple-light to-darkmind-accent-blue-light border border-darkmind-accent-purple/30'
-                    : 'bg-darkmind-bg-tertiary/50 hover:bg-darkmind-bg-hover border border-transparent',
+            <button
+              key="ai-workspace"
+              onClick={() => onModeChange('ai-workspace')}
+              className={cn(
+                'w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-left',
+                activeMode === 'ai-workspace'
+                  ? 'bg-gradient-to-r from-darkmind-accent-purple-light to-darkmind-accent-blue-light border border-darkmind-accent-purple/30'
+                  : 'bg-darkmind-bg-tertiary/50 hover:bg-darkmind-bg-hover border border-transparent',
+              )}
+              title="Обычный ИИ-клиент, выбор модели"
+            >
+              <div className={cn(
+                'w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0',
+                activeMode === 'ai-workspace'
+                  ? 'bg-darkmind-accent-purple'
+                  : 'bg-darkmind-bg-secondary'
+              )}>
+                <ChatWorkspaceIcon className={cn("w-5 h-5", activeMode === 'ai-workspace' ? 'text-darkmind-text-inverse' : 'text-darkmind-text-secondary')} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={cn("font-semibold text-body-sm truncate", activeMode === 'ai-workspace' ? 'text-darkmind-accent-purple' : 'text-darkmind-text-primary')}>
+                  AI Workspace
+                </p>
+                <p className={cn("text-xs truncate", activeMode === 'ai-workspace' ? 'text-darkmind-accent-purple/80' : 'text-darkmind-text-tertiary')}>
+                  Обычный ИИ-клиент, выбор модели
+                </p>
+              </div>
+            </button>
+
+            <button
+              key="collapse"
+              onClick={onToggle}
+              className="w-10 h-10 rounded-lg flex items-center justify-center bg-darkmind-bg-tertiary hover:bg-darkmind-bg-hover transition-colors"
+              aria-label={isCollapsed ? 'Раскрыть боковую панель' : 'Свернуть боковую панель'}
+            >
+              <svg className="w-4 h-4 text-darkmind-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {isCollapsed ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 )}
-                title={mode.description}
-              >
-                <div className={cn(
-                  'w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0',
-                  activeMode === mode.id
-                    ? 'bg-darkmind-accent-purple'
-                    : 'bg-darkmind-bg-secondary'
-                )}>
-                  <mode.icon className={cn("w-5 h-5", activeMode === mode.id ? 'text-darkmind-text-inverse' : 'text-darkmind-text-secondary')} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className={cn("font-semibold text-body-sm truncate", activeMode === mode.id ? 'text-darkmind-accent-purple' : 'text-darkmind-text-primary')}>
-                    {mode.label}
-                  </p>
-                  <p className={cn("text-xs truncate", activeMode === mode.id ? 'text-darkmind-accent-purple/80' : 'text-darkmind-text-tertiary')}>
-                    {mode.description}
-                  </p>
-                </div>
-              </button>
-            ))}
+              </svg>
+            </button>
+
+            <button
+              key="darkmind"
+              onClick={() => onModeChange('darkmind')}
+              className={cn(
+                'w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-left',
+                activeMode === 'darkmind'
+                  ? 'bg-gradient-to-r from-darkmind-accent-purple-light to-darkmind-accent-blue-light border border-darkmind-accent-purple/30'
+                  : 'bg-darkmind-bg-tertiary/50 hover:bg-darkmind-bg-hover border border-transparent',
+              )}
+              title="Самостоятельная интеллектуальная система"
+            >
+              <div className={cn(
+                'w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0',
+                activeMode === 'darkmind'
+                  ? 'bg-darkmind-accent-purple'
+                  : 'bg-darkmind-bg-secondary'
+              )}>
+                <BrainCircuitIcon className={cn("w-5 h-5", activeMode === 'darkmind' ? 'text-darkmind-text-inverse' : 'text-darkmind-text-secondary')} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={cn("font-semibold text-body-sm truncate", activeMode === 'darkmind' ? 'text-darkmind-accent-purple' : 'text-darkmind-text-primary')}>
+                  DARKMIND
+                </p>
+                <p className={cn("text-xs truncate", activeMode === 'darkmind' ? 'text-darkmind-accent-purple/80' : 'text-darkmind-text-tertiary')}>
+                  Самостоятельная интеллектуальная система
+                </p>
+              </div>
+            </button>
           </div>
         )}
 
-        {/* Collapsed mode indicator */}
+        {/* Collapsed mode indicator — toggle sits between the two mode icons */}
         {isCollapsed && (
           <div className="flex flex-col items-center gap-2 mb-4">
-            {modeItems.map((mode) => (
-              <button
-                key={mode.id}
-                onClick={() => onModeChange(mode.id as AppMode)}
-                className={cn(
-                  'w-10 h-10 rounded-lg flex items-center justify-center transition-all',
-                  activeMode === mode.id
-                    ? 'bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue'
-                    : 'bg-darkmind-bg-tertiary hover:bg-darkmind-bg-hover'
+            {modeItems.map((mode, idx) => (
+              <React.Fragment key={mode.id}>
+                <button
+                  onClick={() => onModeChange(mode.id as AppMode)}
+                  className={cn(
+                    'w-10 h-10 rounded-lg flex items-center justify-center transition-all',
+                    activeMode === mode.id
+                      ? 'bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue'
+                      : 'bg-darkmind-bg-tertiary hover:bg-darkmind-bg-hover'
+                  )}
+                  title={mode.label}
+                  aria-label={mode.label}
+                >
+                  <mode.icon className={cn("w-5 h-5", activeMode === mode.id ? 'text-darkmind-text-inverse' : 'text-darkmind-text-secondary')} />
+                </button>
+                {idx === 0 && (
+                  <button
+                    onClick={onToggle}
+                    className="w-10 h-10 rounded-lg flex items-center justify-center bg-darkmind-bg-tertiary hover:bg-darkmind-bg-hover transition-colors"
+                    aria-label={isCollapsed ? 'Раскрыть боковую панель' : 'Свернуть боковую панель'}
+                  >
+                    <svg className="w-4 h-4 text-darkmind-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      {isCollapsed ? (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      ) : (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      )}
+                    </svg>
+                  </button>
                 )}
-                title={mode.label}
-                aria-label={mode.label}
-              >
-                <mode.icon className={cn("w-5 h-5", activeMode === mode.id ? 'text-darkmind-text-inverse' : 'text-darkmind-text-secondary')} />
-              </button>
+              </React.Fragment>
             ))}
           </div>
         )}
-
-        {/* Toggle Button */}
-        <button
-          onClick={onToggle}
-          className={cn(
-            'p-2 rounded-lg text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors flex-shrink-0',
-            isCollapsed && 'ml-auto',
-            !isCollapsed && 'w-full justify-center mt-2'
-          )}
-          aria-label={isCollapsed ? 'Раскрыть боковую панель' : 'Свернуть боковую панель'}
-          aria-expanded={!isCollapsed}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            {isCollapsed ? (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            )}
-          </svg>
-          {!isCollapsed && <span className="ml-2">Свернуть</span>}
-        </button>
       </div>
 
       {/* Navigation */}
@@ -289,60 +379,149 @@ export function Sidebar({
         ))}
       </nav>
 
-      {/* Bottom: Subscription Level Card */}
+      {/* Bottom: User Profile with Subscription - Combined Block like TopBar */}
       <div className="border-t border-darkmind-border-primary p-3 flex-shrink-0 bg-darkmind-bg-secondary">
-        <div className="flex items-center gap-3 px-2 py-2 rounded-lg bg-darkmind-bg-tertiary/50">
-          <div className="flex-shrink-0">
-            <CrownIcon className="w-5 h-5 text-darkmind-accent-purple" />
+        {/* Profile button: opens avatar change modal. Stable flex layout — no shifting positioning. */}
+        <button
+          onClick={() => setShowAvatarModal(true)}
+          className="w-full flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-darkmind-bg-hover/50 transition-colors text-left"
+          aria-label="Профиль"
+        >
+          <div className="relative flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Аватар" className="w-8 h-8 rounded-full object-cover" />
+              ) : (
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              )}
+            </div>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-body-sm text-darkmind-text-primary truncate">Профессиональный уровень</p>
-            <p className="text-caption text-darkmind-text-tertiary truncate">Подписка Pro • Ур. 12</p>
+          <div className="flex-1 min-w-0 flex flex-col items-start">
+            <span className="font-medium text-body-sm text-darkmind-text-primary truncate">Exostrider</span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <CrownIcon className="w-3 h-3 text-darkmind-accent-purple" />
+              <span className="text-caption text-darkmind-text-secondary">Профессиональный уровень</span>
+            </div>
+            <span className="text-caption text-darkmind-text-tertiary">Подписка Pro • Ур. 12</span>
           </div>
-        </div>
-        <button className="w-full mt-2 px-3 py-2 text-xs font-medium text-darkmind-accent-purple bg-darkmind-accent-purple/10 rounded-lg hover:bg-darkmind-accent-purple/20 transition-colors text-left">
+          <ChevronDownIcon className="text-darkmind-text-tertiary flex-shrink-0" />
+        </button>
+
+        {/* Hidden file input for avatar upload (triggered from the avatar modal) */}
+        <input
+          type="file"
+          accept="image/*"
+          ref={avatarInputRef}
+          className="hidden"
+          onChange={handleAvatarChange}
+        />
+
+        <button
+          onClick={() => setShowSubscriptionModal(true)}
+          className="w-full mt-2 px-3 py-2 text-xs font-medium text-darkmind-accent-purple bg-darkmind-accent-purple/10 rounded-lg hover:bg-darkmind-accent-purple/20 transition-colors text-left"
+        >
           Улучшить план
         </button>
       </div>
 
-      {/* Bottom: User Profile - Sticky at bottom */}
-      <div className="border-t border-darkmind-border-primary p-3 flex-shrink-0 sticky bottom-0 bg-darkmind-bg-secondary">
-        {!isCollapsed ? (
-          <NavLink
-            to="/profile"
-            onClick={onClose}
-            className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-darkmind-bg-hover transition-colors"
-            aria-label="Профиль"
-          >
-            <div className="relative flex-shrink-0">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      {/* Avatar change modal */}
+      <Modal
+        isOpen={showAvatarModal}
+        onClose={() => setShowAvatarModal(false)}
+        title="Аватар"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col items-center">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center mb-3">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Аватар" className="w-24 h-24 rounded-full object-cover" />
+              ) : (
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
-              </div>
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-darkmind-accent-green rounded-full border-2 border-darkmind-bg-secondary" />
+              )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-body-sm text-darkmind-text-primary truncate">Exostrider</p>
-              <p className="text-caption text-darkmind-text-tertiary truncate">Профессионал</p>
-            </div>
-          </NavLink>
-        ) : (
-          <NavLink
-            to="/profile"
-            onClick={onClose}
-            className="flex items-center justify-center px-3 py-2.5 rounded-lg text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors"
-            title="Профиль"
-            aria-label="Профиль"
-          >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center">
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </div>
-          </NavLink>
-        )}
-      </div>
+            <p className="text-body-sm text-darkmind-text-secondary">Текущий аватар</p>
+          </div>
+          <div>
+            <label className="block text-body-sm text-darkmind-text-secondary mb-2">Загрузить новое фото</label>
+            <p className="text-caption text-darkmind-text-tertiary">
+              Нажмите «Изменить фото», чтобы выбрать файл с устройства
+            </p>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <Button variant="secondary" className="flex-1" onClick={() => setShowAvatarModal(false)}>
+              Отмена
+            </Button>
+            <Button className="flex-1" onClick={() => avatarInputRef.current?.click()}>
+              Изменить фото
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Subscription modal */}
+      <Modal
+        isOpen={showSubscriptionModal}
+        onClose={() => setShowSubscriptionModal(false)}
+        title="Выбор подписки"
+        size="lg"
+      >
+        <div className="space-y-4">
+          <p className="text-body-sm text-darkmind-text-secondary">
+            Выберите подходящий тариф для работы с DARKMIND
+          </p>
+          <div className="grid gap-4 md:grid-cols-4">
+            {subscriptionTiers.map((tier) => (
+              <Card
+                key={tier.id}
+                variant={tier.id === 'pro' ? 'elevated' : 'outlined'}
+                className={cn(
+                  'flex flex-col',
+                  tier.id === 'pro'
+                    ? 'ring-1 ring-darkmind-accent-purple bg-darkmind-accent-purple/10'
+                    : 'hover:border-darkmind-border-primary/50 transition-colors',
+                )}
+              >
+                <div className="flex flex-col items-start gap-1">
+                  {tier.id === 'pro' && (
+                    <span className="text-xs font-semibold text-darkmind-accent-purple bg-darkmind-accent-purple/10 px-2 py-0.5 rounded">
+                      Текущий план
+                    </span>
+                  )}
+                  <span className="text-h5 font-semibold text-darkmind-text-primary">{tier.name}</span>
+                  <span className="text-h3 font-bold text-darkmind-text-primary">{tier.price}</span>
+                  <p className="text-caption text-darkmind-text-secondary leading-relaxed">{tier.description}</p>
+                </div>
+                <div className="mt-4 space-y-2">
+                  {tier.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2">
+                      <svg className="w-3.5 h-3.5 mt-0.5 shrink-0 text-darkmind-accent-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      <span className="text-body-sm text-darkmind-text-secondary">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-auto pt-4">
+                  <Button
+                    className="w-full"
+                    variant={tier.id === 'pro' ? 'secondary' : 'primary'}
+                    onClick={() => {
+                      setShowSubscriptionModal(false);
+                    }}
+                  >
+                    {tier.id === 'pro' ? 'Уже подключено' : 'Выбрать'}
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </Modal>
     </aside>
   );
 }

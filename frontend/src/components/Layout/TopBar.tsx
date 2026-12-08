@@ -42,12 +42,6 @@ const SettingsIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const UserIcon = ({ className }: { className?: string }) => (
-  <svg className={cn("w-4 h-4", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-  </svg>
-);
-
 const LogoutIcon = ({ className }: { className?: string }) => (
   <svg className={cn("w-4 h-4", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -96,13 +90,21 @@ const MoonIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const CrownIcon = ({ className }: { className?: string }) => (
+  <svg className={cn("w-4 h-4", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m10-14v4m-2-2h4m-10 10v4m0-4h4m4-4v4m0 4h-4" />
+  </svg>
+);
+
+const ChevronDownIcon = ({ className }: { className?: string }) => (
+  <svg className={cn("w-3 h-3", className)} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+  </svg>
+);
+
 interface TopBarProps {
   sidebarWidth: number;
   onSearch: (query: string) => void;
-  user: {
-    name: string;
-    email: string;
-  };
   isSidebarOpen?: boolean;
   onSidebarToggle?: () => void;
 }
@@ -113,13 +115,6 @@ const NOTIFICATION_ITEMS: DropdownItem[] = [
   { label: 'Синхронизация памяти завершена', value: 'mem-1', icon: <BrainIcon className="w-4 h-4" /> },
   { divider: true, label: '', value: '' },
   { label: 'Все уведомления', value: 'all', icon: <BellIcon className="w-4 h-4" /> },
-];
-
-const USER_MENU_ITEMS: DropdownItem[] = [
-  { label: 'Профиль', value: 'profile', icon: <UserIcon className="w-4 h-4" /> },
-  { label: 'Настройки', value: 'settings', icon: <SettingsIcon className="w-4 h-4" /> },
-  { divider: true, label: '', value: '' },
-  { label: 'Выйти', value: 'signout', icon: <LogoutIcon className="w-4 h-4" />, danger: true },
 ];
 
 const SETTINGS_MENU_ITEMS: DropdownItem[] = [
@@ -133,7 +128,120 @@ const SETTINGS_MENU_ITEMS: DropdownItem[] = [
   { label: 'О приложении', value: 'about', icon: <InfoIcon className="w-4 h-4" /> },
 ];
 
-export function TopBar({ sidebarWidth, onSearch, user, isSidebarOpen, onSidebarToggle }: TopBarProps) {
+const USER_MENU_ACTIONS: DropdownItem[] = [
+  { label: 'Настройки', value: 'settings', icon: <SettingsIcon className="w-4 h-4" /> },
+  { divider: true, label: '', value: '' },
+  { label: 'Выйти', value: 'signout', icon: <LogoutIcon className="w-4 h-4" />, danger: true },
+];
+
+// Custom User Menu with combined profile block
+function UserMenu({ onClose }: { onClose: () => void }) {
+  const userRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userRef.current && !userRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const handleAction = (value: string) => {
+    if (value === 'profile') window.location.href = '/profile';
+    else if (value === 'settings') window.location.href = '/settings';
+    else if (value === 'signout') console.log('Sign out requested');
+    setIsOpen(false);
+    onClose();
+  };
+
+  return (
+    <div ref={userRef} className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="p-1.5 rounded-lg hover:bg-darkmind-bg-hover transition-colors flex items-center gap-2"
+        aria-label="Меню пользователя"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
+        {/* Combined Profile Block - clickable, navigates to profile */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            window.location.href = '/profile';
+          }}
+          className="flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-darkmind-bg-hover/50 transition-colors w-full text-left"
+          aria-label="Профиль"
+        >
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center flex-shrink-0">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col items-start">
+            <span className="font-medium text-body-sm text-darkmind-text-primary truncate">Exostrider</span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <CrownIcon className="w-3 h-3 text-darkmind-accent-purple" />
+              <span className="text-caption text-darkmind-text-secondary">Профессиональный уровень</span>
+            </div>
+            <span className="text-caption text-darkmind-text-tertiary">Подписка Pro • Ур. 12</span>
+          </div>
+          <ChevronDownIcon className="text-darkmind-text-tertiary flex-shrink-0" />
+        </button>
+      </button>
+
+      {isOpen && (
+        <div
+          className="fixed z-dropdown right-0 mt-1 min-w-[280px] bg-darkmind-bg-secondary rounded-lg border border-darkmind-border-primary shadow-lg animate-in fade-in zoom-in-95 duration-150"
+          role="menu"
+          tabIndex={-1}
+        >
+          {USER_MENU_ACTIONS.map((item, index) => {
+            if (item.divider) {
+              return <div key={`divider-${index}`} className="h-px bg-darkmind-border-primary my-1" role="separator" />;
+            }
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                disabled={item.disabled}
+                onClick={() => {
+                  if (!item.disabled) handleAction(item.value);
+                }}
+                className={cn(
+                  'w-full px-4 py-2.5 text-left text-sm transition-colors flex items-center gap-3',
+                  'focus:outline-none focus:bg-darkmind-bg-hover',
+                  item.danger
+                    ? 'text-red-400 hover:bg-red-500/10'
+                    : 'text-darkmind-text-primary hover:bg-darkmind-bg-hover',
+                  item.disabled && 'opacity-50 cursor-not-allowed'
+                )}
+              >
+                {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TopBar({ sidebarWidth, onSearch, isSidebarOpen, onSidebarToggle }: TopBarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobile, setIsMobile] = useState(false);
   const [showSearchShortcut, setShowSearchShortcut] = useState(false);
@@ -173,16 +281,6 @@ export function TopBar({ sidebarWidth, onSearch, user, isSidebarOpen, onSidebarT
 
   const handleNotificationSelect = useCallback((value: string) => {
     console.log('Notification selected:', value);
-  }, []);
-
-  const handleUserMenuSelect = useCallback((value: string) => {
-    if (value === 'profile') {
-      window.location.href = '/profile';
-    } else if (value === 'settings') {
-      window.location.href = '/settings';
-    } else if (value === 'signout') {
-      console.log('Sign out requested');
-    }
   }, []);
 
   return (
@@ -241,8 +339,8 @@ export function TopBar({ sidebarWidth, onSearch, user, isSidebarOpen, onSidebarT
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setShowSearchShortcut(true)}
             onBlur={() => setTimeout(() => setShowSearchShortcut(false), 200)}
-            placeholder="Поиск по чатам, проектам, файлам, памяти... (Ctrl+K)"
-            className="w-full pl-10 pr-36 py-2.5 bg-darkmind-bg-tertiary border border-darkmind-border-primary rounded-xl text-darkmind-text-primary placeholder-darkmind-text-tertiary focus:outline-none focus:ring-2 focus:ring-darkmind-accent-purple focus:border-transparent transition-all"
+            placeholder="Поиск по всему DARKMIND..."
+            className="w-full pl-10 pr-12 py-2.5 bg-darkmind-bg-tertiary border border-darkmind-border-primary rounded-xl text-darkmind-text-primary placeholder-darkmind-text-tertiary focus:outline-none focus:ring-2 focus:ring-darkmind-accent-purple focus:border-transparent transition-all"
             aria-label="Глобальный поиск"
             aria-describedby="search-shortcut"
           />
@@ -319,34 +417,8 @@ export function TopBar({ sidebarWidth, onSearch, user, isSidebarOpen, onSidebarT
           width={240}
         />
 
-        {/* User Avatar + Menu */}
-        <Dropdown
-          trigger={
-            <button
-              className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-darkmind-bg-hover transition-colors"
-              aria-label="Меню пользователя"
-              aria-expanded={false}
-            >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-darkmind-accent-purple to-darkmind-accent-blue flex items-center justify-center flex-shrink-0">
-                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </div>
-              <div className="hidden md:block text-left">
-                <p className="text-body-sm font-medium text-darkmind-text-primary">{user.name}</p>
-                <p className="text-caption text-darkmind-text-tertiary">{user.email}</p>
-              </div>
-              <svg className="w-4 h-4 text-darkmind-text-tertiary hidden md:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-          }
-          items={USER_MENU_ITEMS}
-          onSelect={handleUserMenuSelect}
-          placement="bottom"
-          align="end"
-          width={220}
-        />
+        {/* User Menu with Combined Profile Block */}
+        <UserMenu onClose={() => {}} />
       </div>
     </header>
   );

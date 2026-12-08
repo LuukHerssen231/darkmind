@@ -89,91 +89,95 @@ export function Dropdown({
     end: 'right-0',
   };
 
-  const dropdownContent = (
-    <Fragment>
-      {typeof trigger === 'object' && trigger !== null && 'type' in trigger && (trigger as React.ReactElement).type === 'button'
-        ? // Trigger is already a button element — use it directly with our handlers
-          (() => {
-            const triggerEl = trigger as React.ReactElement<React.ButtonHTMLAttributes<HTMLButtonElement>>;
-            return React.cloneElement(triggerEl, {
-              onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-                e.stopPropagation();
-                if (!disabled) setIsOpen(!isOpen);
-                triggerEl.props.onClick?.(e);
-              },
-              disabled: disabled || triggerEl.props.disabled,
-              'aria-haspopup': true,
-              'aria-expanded': isOpen,
-            });
-          })()
-        : // Trigger is not a button — wrap in a button
-          (
-            <button
-              ref={(el) => { triggerElementRef.current = el; }}
-              type="button"
-              onClick={() => !disabled && setIsOpen(!isOpen)}
-              disabled={disabled}
-              aria-haspopup="true"
-              aria-expanded={isOpen}
-              className="w-full"
-            >
-              {trigger}
-            </button>
-          )}
-
-      {isOpen && (
-        <div
-          ref={dropdownRef}
-          className={cn(
-            'fixed z-dropdown min-w-[160px] bg-darkmind-bg-secondary rounded-lg border border-darkmind-border-primary shadow-lg',
-            'animate-in fade-in zoom-in-95 duration-150',
-            placements[placement],
-            aligns[align]
-          )}
-          style={width === 'trigger' && triggerElementRef.current ? { width: `${triggerElementRef.current.offsetWidth}px` } : typeof width === 'number' ? { width: `${width}px` } : undefined}
-          role="menu"
-          tabIndex={-1}
+  // Render trigger in-place (not portaled)
+  const triggerContent = typeof trigger === 'object' && trigger !== null && 'type' in trigger && (trigger as React.ReactElement).type === 'button'
+    ? // Trigger is already a button element — use it directly with our handlers
+      (() => {
+        const triggerEl = trigger as React.ReactElement<React.ButtonHTMLAttributes<HTMLButtonElement>>;
+        return React.cloneElement(triggerEl, {
+          onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+            e.stopPropagation();
+            if (!disabled) setIsOpen(!isOpen);
+            triggerEl.props.onClick?.(e);
+          },
+          disabled: disabled || triggerEl.props.disabled,
+          'aria-haspopup': true,
+          'aria-expanded': isOpen,
+        });
+      })()
+    : // Trigger is not a button — wrap in a button
+      (
+        <button
+          ref={(el) => { triggerElementRef.current = el; }}
+          type="button"
+          onClick={() => !disabled && setIsOpen(!isOpen)}
+          disabled={disabled}
+          aria-haspopup="true"
+          aria-expanded={isOpen}
+          className="w-full"
         >
-          {items.map((item, index) => {
-            if (item.divider) {
-              return <div key={`divider-${index}`} className="h-px bg-darkmind-border-primary my-1" role="separator" />;
-            }
-            return (
-              <button
-                key={item.value}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                disabled={item.disabled}
-                onClick={() => {
-                  if (!item.disabled) {
-                    onSelect(item.value);
-                    if (closeOnSelect) setIsOpen(false);
-                  }
-                }}
-                className={cn(
-                  'w-full px-4 py-2 text-left text-sm transition-colors',
-                  'focus:outline-none focus:bg-darkmind-bg-hover',
-                  item.danger
-                    ? 'text-red-400 hover:bg-red-500/10'
-                    : 'text-darkmind-text-primary hover:bg-darkmind-bg-hover',
-                  item.disabled && 'opacity-50 cursor-not-allowed'
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
-                  <span className="truncate">{item.label}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+          {trigger}
+        </button>
+      );
+
+  // Dropdown menu content (portaled to body)
+  const dropdownMenu = isOpen && (
+    <div
+      ref={dropdownRef}
+      className={cn(
+        'fixed z-dropdown min-w-[160px] bg-darkmind-bg-secondary rounded-lg border border-darkmind-border-primary shadow-lg',
+        'animate-in fade-in zoom-in-95 duration-150',
+        placements[placement],
+        aligns[align]
       )}
-    </Fragment>
+      style={width === 'trigger' && triggerElementRef.current ? { width: `${triggerElementRef.current.offsetWidth}px` } : typeof width === 'number' ? { width: `${width}px` } : undefined}
+      role="menu"
+      tabIndex={-1}
+    >
+      {items.map((item, index) => {
+        if (item.divider) {
+          return <div key={`divider-${index}`} className="h-px bg-darkmind-border-primary my-1" role="separator" />;
+        }
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            disabled={item.disabled}
+            onClick={() => {
+              if (!item.disabled) {
+                onSelect(item.value);
+                if (closeOnSelect) setIsOpen(false);
+              }
+            }}
+            className={cn(
+              'w-full px-4 py-2 text-left text-sm transition-colors',
+              'focus:outline-none focus:bg-darkmind-bg-hover',
+              item.danger
+                ? 'text-red-400 hover:bg-red-500/10'
+                : 'text-darkmind-text-primary hover:bg-darkmind-bg-hover',
+              item.disabled && 'opacity-50 cursor-not-allowed'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              {item.icon && <span className="flex-shrink-0">{item.icon}</span>}
+              <span className="truncate">{item.label}</span>
+            </div>
+          </button>
+        );
+      })}
+    </div>
   );
 
-  if (typeof window === 'undefined') return <>{trigger}</>;
-  return createPortal(dropdownContent, document.body);
+  if (typeof window === 'undefined') return <>{triggerContent}</>;
+
+  return (
+    <Fragment>
+      {triggerContent}
+      {dropdownMenu && createPortal(dropdownMenu, document.body)}
+    </Fragment>
+  );
 }
 
 export function Select({
