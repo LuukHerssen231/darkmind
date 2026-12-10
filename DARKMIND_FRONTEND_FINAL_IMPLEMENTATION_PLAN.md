@@ -1,23 +1,34 @@
 # DARKMIND_FRONTEND_FINAL_IMPLEMENTATION_PLAN.md
 
-**Версия:** 1.3 (после критической корректировки)  
+**Версия:** 1.4 (после независимого аудита)  
 **Базовый коммит:** `baf7d8c995933152469b942f27db3b9fa45de8f7`  
-**Статус:** ГОТОВ К БЛОКУ 0 — ОЖИДАЕТ РАЗРЕШЕНИЯ ВЛАДЕЛЬЦА  
+**Статус:** ПЛАН ЦЕЛЕВОГО СОСТОЯНИЯ — ОЖИДАЕТ РАЗРЕШЕНИЯ ВЛАДЕЛЬЦА НА СТАРТ БЛОКА 0
 
-## 1. КРАТКОЕ РЕЗЮМЕ КОРРЕКТИРОВОК
+---
 
-| № | Противоречие | Где находилось | Решение (финальное) |
-|---|--------------|----------------|---------------------|
-| **C1** | Block 0 не одобрен как "NOT APPROVED" | План и pasted content | Исправлен: добавлены чёткие разделы для demo/production разделения, TBD для NVIDIA NIM, ясное разделение demo/production функций |
-| **C2** | Циклические зависимости между блоками | Block dependencies section | Исправлен: 0 → A → B → F → (C || D || E) → G → H → I |
-| **C3** | Неправильная архитектура хранения данных | Point 2 в pasted content | Реализовано: разделение данных на категории с MVP/production местом хранения |
-| **C4** | Неправильная тарифная модель | Point 3 в pasted content | Исправлено: `DEFAULT_DEMO_PLAN = 'lite'` удалён, Free всегда Free, Lite/Pro/Ultra только при наличии тарифа, Demo — не тариф |
-| **C5** | Неправильная Model Gateway и настройки моделей | Point 4 в pasted content | Исправлено: frontend не содержит серверных секретов, Model Gateway работает только на серверной стороне, диапазоны NVIDIA NIM — TBD |
-| **C6** | Неправильная архитектура памяти | Point 6 в pasted content | Реализовано: разделение памяти на категории с MVP/production местом хранения |
-| **C7** | Неправильная аналитика | Point 7 в pasted content | Реализовано: добавлены отдельные показатели (токены, расход, периоды, даты «От/До») |
-| **C8** | Технические противоречия в плане | Point 8 в pasted content | Исправлено: удалены мёртвые Tailwind-классы, проверены сигнатуры, уточнено AppMode |
-| **C9** | Неправильная работа с файлами и аватаром | Point 4 в pasted content | Реализовано: IndexedDB для бинарного содержимого, метаданные отдельно, серверное хранение в production |
-| **C10** | Неправильный порядок реализации | Блоки C/D/E перед F | Исправлен: 0 → A → B → F → (C || D || E) → G → H → I |
+## 1. ЧЕСТНОЕ РЕЗЮМЕ: ЧТО В КОДЕ (`baf7d8c`), ЧТО В ПЛАНЕ
+
+| Аспект | В коде (`baf7d8c`) | В плане (целевое) |
+|--------|-------------------|-------------------|
+| **AI ответы** | Шаблон через `setTimeout` 1.2с (`AIWorkspace.tsx:180-188`) | Реальный Model Gateway + баннер «Демо: модель не подключена» |
+| **DARKMIND результат** | `mockResult` (`DarkmindTask.tsx:206-217`) | Реальная оркестрация + баннер «Демо: система не подключена» |
+| **Dashboard метрики** | `Math.random()` + `setInterval(3s)` («247 ГБ», «6 248 ₽», «124.5K запросов») | Реальные данные из Data Layer или «Нет данных» |
+| **Analytics графики** | Полосы `width: 0%`, столбцы `height: %` без высоты родителя, доли 105% | Исправленная геометрия, сумма 100%, данные из Data Layer |
+| **Тарифы** | Захардкоженные цены 0/299/799/1999 ₽, у всех «Pro • Ур. 12» | Цены убраны до решения, тариф из `usePlan()` (backend), Free=Free, DARKMIND от Lite |
+| **Режимы** | 8 «режимов» в `utils.ts` + маршрут `/mode/:modeId` | Только 2 режима (AI Workspace, DARKMIND), специализации — внутри DARKMIND |
+| **Права доступа** | Нет (`/darkmind` открыт всем, все модели доступны) | `PlanGate` на клиенте + серверная авторизация |
+| **Сетевой слой** | 0 `fetch/axios/WS` в `frontend/src` | Model Gateway через backend |
+| **Аватар** | Blob-URL без `revokeObjectURL`, теряется после reload, профиль показывает `EC` | IndexedDB (MVP) → preview → подтверждение → сохранение → везде одинаковый |
+| **Файлы** | `onChange={() => {}}` — ничего не делает | IndexedDB для бинарного, метаданные в localStorage |
+| **MCP статусы** | «Подключён», «Синхронизация 2 мин. назад» — фейк | «Не проверяется (нет подключения к серверной части)» |
+| **Пустое место справа** | `lg:pr-72` на всех страницах (288px) | Убрано на страницах без RightPanel |
+| **Период аналитики** | 7/30/90/14 + кастомный — меняет только подпись | 7/30/90 + кастомный, данные пересчитываются |
+| **Типографика** | 14 строк `text-[10px]`/`[11px]` | Токены `caption`/`body-sm`/`h1-h6` |
+| **Тема** | Переключатель «Светлая» не работает (`.light` не применяется) | Рабочая light/dark тема |
+| **Тесты** | Нет тестов, нет `npm test`, нет `npm run audit` | Добавить Vitest + Playwright, скрипт аудита скриншотов |
+| **Маршруты** | 16 записей (включая `/modes`, `/mode/:modeId`) | 14 маршрутов (13 основных + NotFound) |
+
+---
 
 ## 2. ИСПРАВЛЕННЫЙ ПОРЯДОК РЕАЛИЗАЦИИ
 
@@ -26,49 +37,31 @@
 ```
 
 ### Обоснование порядка:
-- **Блок 0 (фундамент):** Предоставляет базовые контракты, которые нужны всем остальным блокам (модели, данные, сервисы, иллюстрации).
-- **Блок A (дизайн-система):** Создает единую типографику и стили, необходимые для всех страниц.
-- **Блок B (shell):** Формирует основной интерфейс с правильной геометрией (нет пустого пространства справа).
-- **Блок F (данные):** Реализует CRUD-операции на данных, которые нужны блокам C, D, E.
-- **Блок C (Dashboard):** Требует данные из F и дизайн из A.
-- **Блок D (AI Workspace):** Требует данные из F и модели из 0.
-- **Блок E (DARKMIND):** Требует данные из F и модели из 0.
-- **Блок G (Analytics):** Требует данные из F и C.
-- **Блок H (Settings, Profile):** Требует данные из F и 0.
-- **Блок I (очистка):** Зависит от B и F.
+- **Блок 0 (фундамент):** Контракты данных, модели, сервисы, AppModeProvider — нужен всем.
+- **Блок A (дизайн-система):** Токены, типографика, темы, общие компоненты — нужен всем страницам.
+- **Блок B (shell):** Sidebar, TopBar, MainLayout с правильной геометрией (нет `lg:pr-72` там, где нет RightPanel).
+- **Блок F (данные):** CRUD-хуки (проекты, память, файлы, чаты, задачи, аккаунт, настройки) с валидацией/миграцией — нужен C/D/E/G/H.
+- **Блок C (Dashboard), D (AI Workspace), E (DARKMIND):** Параллельно, требуют F + A + 0.
+- **Блок G (Analytics):** Требует F + C.
+- **Блок H (Settings, Profile):** Требует F + 0 (аватар в IndexedDB, тариф из backend).
+- **Блок I (очистка):** Удаление мёртвого кода, миграция legacy-ключей.
 
-### Ключевые контракты, предоставляемые Блоком 0:
-- Интерфейсы данных (data/*.ts) с CRUD-операциями.
-- Конфигурация моделей (config/models.ts) с валидацией параметров.
-- Сервисы доступа к данным (services/*) с валидными контрактами.
-- Интеграция AppModeProvider с маршрутами.
+---
 
-## 2. ТАРИФНАЯ МОДЕЛЬ (ИСПРАВЛЕННАЯ)
+## 3. КЛЮЧЕВЫЕ КОНТРАКТЫ БЛОКА 0 (ЦЕЛЕВЫЕ)
 
-### 2.1 Визуальное описание тарифов
-- **Free** — обычный AI Workspace с бесплатными моделями. Показывает «Free» в UI.
-- **Lite** — доступ к DARKMIND, приоритетная очередь. Показывается только если пользователь имеет подтверждённый тариф Lite.
-- **Pro** — расширенные лимиты, обучение на файлах. Показывается только при наличии тарифа Pro.
-- **Ultra** — максимальные лимиты, приватные модели, поддержка 24/7. Показывается только при наличии тарифа Ultra.
-- **Demo scenario** — отдельный режим без тарифной привязки, помечен как «Демо-данные» (DemoBadge).
+### 3.1 Контракты данных (`src/data/*.ts`)
+```ts
+// useProjects() — CRUD для проектов с валидацией и миграцией legacy-ключей
+// useMemory() — CRUD для памяти с opt-in для коллективной синхронизации
+// useFiles() — CRUD для файлов: метаданные в localStorage, бинарное в IndexedDB
+// useChatHistory() — CRUD для истории чатов с валидацией
+// useTaskHistory() — CRUD для истории задач
+// useAccount() — CRUD для данных аккаунта (включая avatar metadata)
+// useSettings() — CRUD для настроек (UI preferences)
+```
 
-### 2.2 Демонстрационный тариф
-- `DEFAULT_DEMO_PLAN = 'lite'` удалён.
-- Демонстрационный сценарий не является реальным тарифом, а служит лишь примером работы UI.
-- Demo-режим явно маркируется баннерами «Демо: модель не подключена» и «Демо-режим: система не подключена».
-
-### 2.3 ПланGate
-- UI-механизм для блокировки функций DARKMIND для Free-плана.
-- Не является системой безопасности — серверная авторизация всегда проверяется отдельно.
-- Не создает иллюзию реальной подписки.
-
-### 2.3 Серверная авторизация
-- Backend является источником истины для entitlements.
-- Frontend запрашивает текущий тариф через `usePlan()` и отображает его.
-
-## 2.4 Конфигурация моделей (ИСПРАВЛЕННАЯ)
-
-### 2.1 Общая схема ModelConfig
+### 3.2 Конфигурация моделей (`src/config/models.ts`)
 ```ts
 interface ModelConfig {
   provider: 'openai' | 'anthropic' | 'google' | 'mistral' | 'nvidia' | 'local';
@@ -76,367 +69,217 @@ interface ModelConfig {
   name: string;
   supportsStreaming: boolean;
   isFree: boolean;
-  tempRange: [number, number]; // TBD, если не подтверждено
-  maxTokensRange: [number, number]; // TBD, если не подтверждено
+  tempRange: [number, number] | 'TBD';      // TBD если нет официальной документации
+  maxTokensRange: [number, number] | 'TBD'; // TBD если нет официальной документации
   defaultTemp: number;
   defaultMaxTokens: number;
   constraints: string[];
-  documentation: string; // ссылка на официальную документацию
+  documentation: string; // ссылка на официальную документацию или 'TBD'
   verificationStatus: 'confirmed' | 'tbd' | 'rejected';
 }
+
+// ПРАВИЛО: если документации нет — tempRange/maxTokensRange = 'TBD', verificationStatus = 'tbd'
+// НИКАКИХ выдуманных чисел (32768, 4096, 8192, 1024 и т.п.)
 ```
 
-### 2.2 Примеры моделей (TBD где не подтверждено)
+### 3.3 Сервисы доступа к данным (`src/services/*`)
+- `ChatProvider` — интерфейс с полными типами: запрос, ответ, ошибка, отмена, потоковые события, статусы.
+- `TaskRunner` — интерфейс с полными типами: запрос, прогресс, результат, ошибка, отмена, состояния.
+- `DataService` — базовый сервис с валидацией, типизированными ошибками, состояниями загрузки.
+
+### 3.4 AppModeProvider
+- `useAppMode()` — хук, возвращает `'ai-workspace' | 'darkmind'` на основе **только** текущего маршрута.
+- Никакого `localStorage`/`IndexedDB` для режима.
+- AI Workspace: `/`, `/workspace*`, `/projects`, `/knowledge`, `/learning`, `/files`, `/analytics`, `/settings`, `/profile`, `/plugins`, `/help`
+- DARKMIND: `/darkmind*`
+
+### 3.5 Demo-провайдеры (контракты для MVP)
 ```ts
-export const MODEL_CONFIGS: ModelConfig[] = [
-  {
-    provider: 'openai',
-    id: 'gpt-4o',
-    name: 'GPT-4o',
-    supportsStreaming: true,
-    isFree: false,
-    tempRange: [0.0, 1.0], // TBD: подтверждение от OpenAI
-    maxTokensRange: [1, 32768],
-    defaultTemp: 0.5,
-    defaultMaxTokens: 8192,
-    constraints: ['rate_limit', 'usage_billing'],
-    documentation: 'https://platform.openai.com/docs/models/gpt-4o',
-    verificationStatus: 'tbd',
-  },
-  {
-    provider: 'nvidia',
-    id: 'nemotron-3-ultra',
-    name: 'Nemotron-3 Ultra',
-    supportsStreaming: true,
-    isFree: false,
-    tempRange: [0.0, 1.0], // TBD: подтверждение от NVIDIA
-    maxTokensRange: [1, 4096],
-    defaultTemp: 0.7,
-    defaultMaxTokens: 1024,
-    constraints: ['streaming_support'],
-    documentation: 'TBD',
-    verificationStatus: 'tbd',
-  },
-  // ... остальные модели с TBD для диапазонов, если документация отсутствует
-}
-```
-
-### 2.3 Правила валидации
-- Диапазоны параметров должны быть получены из официальной документации провайдера.
-- Если документация отсутствует — значение остаётся `TBD` и не используется в валидации.
-- Ограничения могут отличаться даже у моделей одного провайдера.
-- `verificationStatus` должен быть `tbd` для всех моделей, пока не подтверждены.
-
-## 3. АРХИТЕКТУРА ХРАНЕНИЯ ДАННЫХ
-
-### 2.1 Категории данных и источники истины
-| Категория | MVP источник истины | Production источник истины | Примечание |
-|-----------|---------------------|----------------------------|------------|
-| UI preferences | localStorage (`darkmind:v2:ui-prefs`) | backend database | |
-| Account data | localStorage (`darkmind:v2:account`) | backend database | |
-| Project data | localStorage (`darkmind:v2:projects`) | backend database | |
-| Personal memory | IndexedDB (`darkmind:v2:personal-memory`) | backend database (opt-in) | |
-| Collective knowledge | localStorage (`darkmind:v2:collective-knowledge`) | backend database (opt-in) | |
-| Chat history | localStorage (`darkmind:v2:chat-history`) | backend database (opt-in) | |
-| Task history | localStorage (`darkmind:v2:task-history`) | backend database (opt-in) | |
-| File metadata | localStorage (`darkmind:v2:files-metadata`) | backend database | |
-| File binary content | IndexedDB (`darkmind:v2:files-content`) | backend database (opt-in) | |
-| Avatar metadata | localStorage (`darkmind:v2:avatar-metadata`) | backend database (opt-in) | |
-| Avatar binary content | IndexedDB (`darkmind:v2:avatar-content`) | backend database (opt-in) | |
-
-### 2.2 Три операции
-1. **Локальное сохранение** — работа с localStorage/IndexedDB на клиенте.
-2. **Серверная синхронизация** — API-вызовы для синхронизации данных с backend.
-3. **Передача в коллективную систему** — опциональная операция с opt-in пользователя.
-
-### 2.3 Приватность
-- Личная информация (Personal memory, Chat history, Task history) не передаётся в Collective Knowledge без явного согласия пользователя.
-- Collective Knowledge работает только с opt-in.
-
-## 2.4 Файлы и аватар
-
-### 2.4.1 Метаданные файлов
-- Содержат: `id`, `name`, `size`, `type`, `projectId`, `createdAt`, `updatedAt`.
-- `dataUrl` удалён из метаданных аватара.
-
-### 2.4.2 Бинарное содержимое
-- Хранится в IndexedDB (`darkmind:v2:files-content` для файлов, `darkmind:v2:avatar-content` для аватаров).
-- Ограничения: 2 MB для файлов, 5 MB для аватаров (предварительные продуктовые параметры, если нет обоснования).
-
-### 2.4.3 Обработка ошибок и состояний
-- `quota exceeded` — ограничение на размер контента.
-- `missing binary content` — метаданные существуют, но контент отсутствует.
-- `corrupted record` — данные не могут быть прочитаны, требуется восстановление или удаление.
-- `delete` — удаление метаданных и содержимого.
-- `restore` — восстановление из резервной копии (если доступно).
-- `recreate preview` — при перезагрузке создаётся `URL.createObjectURL` для previews.
-- `cleanup Object URL` — после удаления файла/аватара вызывается `URL.revokeObjectURL`.
-
-### 2.4.4 Отсутствие гарантии
-- Нет гарантии сохранности после очистки данных браузера или очистки IndexedDB.
-
-## 2.5 AppMode
-
-- **Маршрут** (`/`, `/workspace`, `/darkmind`, `/darkmind/hub`, `/projects`, `/knowledge`, `/learning`, `/files`, `/settings`, `/profile`, `/plugins`, `/help`, `/analytics`, `/`) — единственный источник истины для верхнеуровневого режима.
-- **AppMode** определяется только на основе текущего маршрута. Не сохраняется в localStorage или IndexedDB.
-- **Два режима**: `AI Workspace` и `DARKMIND`.
-- **AI Workspace**: все маршруты, начинающиеся с `/workspace` или без указания режима (по умолчанию).
-- **DARKMIND**: маршруты, начинающиеся с `/darkmind`.
-
-## 2.6 DemoChatProvider и DemoTaskRunner (контракты)
-
-### 2.6.1 DemoChatProvider
-```ts
-interface DemoChatRequest {
-  message: string;
-  modelId: string;
-  options?: { temperature?: number; maxTokens?: number };
-}
-
-interface DemoChatResponse {
-  id: string;
-  text: string;
-  usage?: { promptTokens: number; completionTokens: number };
-  error?: string;
-}
-
+// DemoChatProvider — явно помечен как demo, UI показывает баннер «Демо: модель не подключена»
+interface DemoChatRequest { message: string; modelId: string; options?: { temperature?: number; maxTokens?: number }; }
+interface DemoChatResponse { id: string; text: string; usage?: { promptTokens: number; completionTokens: number }; error?: string; }
 type DemoChatEvent = 'stream' | 'done' | 'error';
+interface DemoChatProvider { send(r: DemoChatRequest): Promise<DemoChatResponse>; cancel(): void; on(e: DemoChatEvent, h: (d: any)=>void): void; getStatus(): 'idle'|'loading'|'error'|'canceling'; }
 
-interface DemoChatProvider {
-  send(request: DemoChatRequest): Promise<DemoChatResponse>;
-  cancel(): void;
-  on(event: DemoChatEvent, handler: (data: any) => void): void;
-  getStatus(): 'idle' | 'loading' | 'error' | 'canceling';
-}
+// DemoTaskRunner — явно помечен как demo, UI показывает баннер «Демо: система не подключена»
+interface DemoTaskRequest { id: string; description: string; context?: any; }
+interface DemoTaskProgress { stage: 'planning'|'research'|'execution'|'synthesis'; progress: number; message: string; }
+interface DemoTaskResult { id: string; status: 'success'|'error'|'cancelled'; output?: any; error?: string; logs: string[]; }
+interface DemoTaskRunner { submit(r: DemoTaskRequest): Promise<void>; cancel(): void; on(e: 'progress'|'result'|'error'|'cancel', h: (d: any)=>void): void; getStatus(): 'idle'|'running'|'completed'|'error'|'canceling'; }
 ```
 
-### 2.6.2 DemoTaskRunner
-```ts
-interface DemoTaskRequest {
-  id: string;
-  description: string;
-  context?: any;
-}
+---
 
-interface DemoTaskProgress {
-  stage: 'planning' | 'research' | 'execution' | 'synthesis';
-  progress: number; // 0..1
-  message: string;
-}
+## 4. ТАРИФНАЯ МОДЕЛЬ (ЦЕЛЕВАЯ)
 
-interface DemoTaskResult {
-  id: string;
-  status: 'success' | 'error' | 'cancelled';
-  output?: any;
-  error?: string;
-  logs: string[];
-}
+| Тариф | AI Workspace | DARKMIND | Статус в UI |
+|-------|-------------|----------|-------------|
+| **Free** | Бесплатные модели | ❌ Нет доступа | «Free» |
+| **Lite** | Все модели | ✅ Доступ (приоритетная очередь) | Показывается только при подтверждённом тарифе Lite |
+| **Pro** | Все модели + расширенные лимиты | ✅ Доступ + обучение на файлах | Показывается только при подтверждённом тарифе Pro |
+| **Ultra** | Безлимит | ✅ Доступ + приватные модели + поддержка 24/7 | Показывается только при подтверждённом тарифе Ultra |
 
-interface DemoTaskRunner {
-  submit(request: DemoTaskRequest): Promise<void>;
-  cancel(): void;
-  on(event: 'progress' | 'result' | 'error' | 'cancel', handler: (data: any) => void);
-  getStatus(): 'idle' | 'running' | 'completed' | 'error' | 'canceling';
-}
-```
+**Правила:**
+- `DEFAULT_DEMO_PLAN` **не существует**. Free всегда Free.
+- Тариф и entitlements приходят из `usePlan()` → backend. Никакого `localStorage` для прав.
+- Demo-сценарий — не тариф. Помечается баннером «Демо: ...».
+- Цены **убраны из интерфейса** до решения владельца.
+- Кнопка «Улучшить план» открывает модалку с тарифами **без цен** (плейсхолдеры), оплаты нет.
 
-### 2.6.3 Маркировка
-- Все методы и события явно помечены как `demo` в комментариях.
-- UI отображает баннер «Демо: ...» на всех экранах, где используются эти провайдеры.
+---
 
-## 3. АРХИТЕКТУРА ХРАНЕНИЯ ДАННЫХ
+## 5. АРХИТЕКТУРА ХРАНЕНИЯ ДАННЫХ
 
-### 3.1 Категории данных и источники истины
-| Категория | MVP источник истины | Production источник истины | Примечание |
-|-----------|---------------------|----------------------------|------------|
-| UI preferences | localStorage (`darkmind:v2:ui-prefs`) | backend database | |
-| Account data | localStorage (`darkmind:v2:account`) | backend database | |
-| Project data | localStorage (`darkmind:v2:projects`) | backend database | |
-| Personal memory | IndexedDB (`darkmind:v2:personal-memory`) | backend database (opt-in) | |
-| Collective knowledge | localStorage (`darkmind:v2:collective-knowledge`) | backend database (opt-in) | |
-| Chat history | localStorage (`darkmind:v2:chat-history`) | backend database (opt-in) | |
-| Task history | localStorage (`darkmind:v2:task-history`) | backend database (opt-in) | |
-| File metadata | localStorage (`darkmind:v2:files-metadata`) | backend database | |
-| File binary content | IndexedDB (`darkmind:v2:files-content`) | backend database (opt-in) | |
-| Avatar metadata | localStorage (`darkmind:v2:avatar-metadata`) | backend database (opt-in) | |
-| Avatar binary content | IndexedDB (`darkmind:v2:avatar-content`) | backend database (opt-in) | |
+### 5.1 Категории и источники истины
 
-### 2.2 Три операции
-1. **Локальное сохранение** — работа с localStorage/IndexedDB на клиенте.
-2. **Серверная синхронизация** — API-вызовы для синхронизации данных с backend.
-3. **Передача в коллективную систему** — опциональная операция с opt-in пользователя.
+| Категория | MVP (localStorage/IndexedDB) | Production (backend) | Примечание |
+|-----------|------------------------------|---------------------|------------|
+| UI preferences | `darkmind:v2:ui-prefs` (localStorage) | backend database | |
+| Account data | `darkmind:v2:account` (localStorage) | backend database | avatar metadata здесь |
+| Project data | `darkmind:v2:projects` (localStorage) | backend database | |
+| Personal memory | `darkmind:v2:personal-memory` (IndexedDB) | backend database (opt-in) | |
+| Collective knowledge | `darkmind:v2:collective-knowledge` (localStorage) | backend database (opt-in) | **Не localStorage по умолчанию** — только с opt-in |
+| Chat history | `darkmind:v2:chat-history` (localStorage) | backend database (opt-in) | |
+| Task history | `darkmind:v2:task-history` (localStorage) | backend database (opt-in) | |
+| File metadata | `darkmind:v2:files-metadata` (localStorage) | backend database | |
+| File binary content | `darkmind:v2:files-content` (IndexedDB) | backend database (opt-in) | Лимит 2 MB (предварительно) |
+| Avatar metadata | `darkmind:v2:avatar-metadata` (localStorage) | backend database (opt-in) | В `account` |
+| Avatar binary content | `darkmind:v2:avatar-content` (IndexedDB) | backend database (opt-in) | Лимит 5 MB (предварительно) |
 
-### 2.3 Приватность
-- Личная информация (Personal memory, Chat history, Task history) не передаётся в Collective Knowledge без явного согласия пользователя.
-- Collective Knowledge работает только с opt-in.
+### 5.2 Три операции
+1. **Локальное сохранение** — клиент пишет в localStorage/IndexedDB.
+2. **Серверная синхронизация** — API-вызовы для синхронизации с backend (когда он будет).
+3. **Передача в коллективную систему** — отдельная операция с **явным opt-in** пользователя (галочка, подтверждение, возможность отозвать).
 
-## 2.5 Файлы и аватар
+### 5.3 Приватность
+- Personal memory, Chat history, Task history — **никогда** не уходят в Collective Knowledge без opt-in.
+- Collective Knowledge работает **только** с opt-in.
+- Нет «значений по умолчанию» для согласий — пользователь должен активно включить.
 
-### 2.5.1 Метаданные файлов
-- Содержат: `id`, `name`, `size`, `type`, `projectId`, `createdAt`, `updatedAt`.
-- `dataUrl` удалён из метаданных аватара.
+---
 
-### 2.5.2 Бинарное содержимое
-- Хранится в IndexedDB (`darkmind:v2:files-content` для файлов, `darkmind:v2:avatar-content` для аватаров).
-- Ограничения: 2 MB для файлов, 5 MB для аватаров (предварительные продуктовые параметры, если нет обоснования).
+## 6. ФАЙЛЫ И АВАТАР (ЕДИНАЯ ВЕРСИЯ)
 
-### 2.5.3 Обработка ошибок и состояний
-- `quota exceeded` — ограничение на размер контента.
-- `missing binary content` — метаданные существуют, но контент отсутствует.
-- `corrupted record` — данные не могут быть прочитаны, требуется восстановление или удаление.
-- `delete` — удаление метаданных и содержимого.
-- `restore` — восстановление из резервной копии (если доступно).
-- `recreate preview` — при перезагрузке создаётся `URL.createObjectURL` для previews.
-- `cleanup Object URL` — после удаления файла/аватара вызывается `URL.revokeObjectURL`.
+### 6.1 Метаданные файлов
+- Поля: `id`, `name`, `size`, `type`, `projectId`, `createdAt`, `updatedAt`.
+- **Нет `dataUrl`** — бинарное содержимое отдельно в IndexedDB.
 
-### 2.5.3 Отсутствие гарантии
-- Нет гарантии сохранности после очистки данных браузера или очистки IndexedDB.
+### 6.2 Бинарное содержимое
+- **IndexedDB** (`darkmind:v2:files-content`, `darkmind:v2:avatar-content`).
+- Лимиты: 2 MB (файлы), 5 MB (аватар) — **предварительные**, требуют обоснования.
 
-## 3. APPMODE
+### 6.3 Жизненный цикл аватара (MVP)
+1. Пользователь нажимает аватар в Sidebar → открывается модалка.
+2. Выбор файла (`accept="image/*"`) → **проверка типа и размера** клиент-side.
+3. **Preview** в модалке (через `URL.createObjectURL`).
+4. Кнопки: «Сохранить» / «Отмена».
+5. При сохранении: бинарное → IndexedDB, метаданные (name, size, type) → localStorage в `account.avatarMetadata`.
+6. После перезагрузки: читаем метаданные → если есть бинарное в IndexedDB → `URL.createObjectURL` для отображения.
+7. При смене/удалении: `URL.revokeObjectURL` старого + удаление из IndexedDB + обновление метаданных.
+8. Аватар отображается **одинаково** в Sidebar, TopBar меню, странице Profile.
 
-- **Маршрут** (`/`, `/workspace`, `/darkmind`, `/darkmind/hub`, `/projects`, `/knowledge`, `/learning`, `/files`, `/settings`, `/profile`, `/plugins`, `/help`, `/analytics`, `/`) — единственный источник истины для верхнеуровневого режима.
-- **AppMode** определяется только на основе текущего маршрута. Не сохраняется в localStorage или IndexedDB.
-- **Два режима**: `AI Workspace` и `DARKMIND`.
-- **AI Workspace**: все маршруты, начинающиеся с `/workspace` или без указания режима (по умолчанию).
-- **DARKMIND**: маршруты, начинающиеся с `/darkmind`.
+### 6.4 Обработка ошибок
+- `quota exceeded` (IndexedDB полон) — тост ошибки, не сохранять.
+- `missing binary content` (метаданные есть, бинарного нет) — показать инициалы, предложить загрузить заново.
+- `corrupted record` — предложить удалить и загрузить заново.
+- Нет гарантии сохранности после очистки браузером / IndexedDB.
 
-## 3.6 DemoChatProvider и DemoTaskRunner (контракты)
+---
 
-### 2.6.1 DemoChatProvider
-```ts
-interface DemoChatRequest {
-  message: string;
-  modelId: string;
-  options?: { temperature?: number; maxTokens?: number };
-}
+## 7. МОДЕЛИ И MODEL GATEWAY
 
-interface DemoChatResponse {
-  id: string;
-  text: string;
-  usage?: { promptTokens: number; completionTokens: number };
-  error?: string;
-}
+- **Frontend не содержит серверных секретов** (API-ключи). Никаких `VITE_*_KEY`, `sk-*` в бандле.
+- Model Gateway — **только на сервере**. Frontend вызывает `/api/chat`, `/api/task` и т.п.
+- `config/models.ts` — только конфигурация UI (название, провайдер, isFree, constraints, документация).
+- Диапазоны параметров (`tempRange`, `maxTokensRange`) — **только из официальной документации провайдера**. Если нет — `'TBD'`.
+- NVIDIA NIM — все диапазоны `'TBD'`, `verificationStatus: 'tbd'`, `documentation: 'TBD'`.
+- Fallback, таймауты, retry, учёт токенов/стоимости — **серверная ответственность**.
 
-type DemoChatEvent = 'stream' | 'done' | 'error';
+---
 
-interface DemoChatProvider {
-  send(request: DemoChatRequest): Promise<DemoChatResponse>;
-  cancel(): void;
-  on(event: DemoChatEvent, handler: (data: any) => void): void;
-  getStatus(): 'idle' | 'loading' | 'error' | 'canceling';
-}
-```
+## 8. АНАЛИТИКА (ЦЕЛЕВАЯ)
 
-### 2.6.2 DemoTaskRunner
-```ts
-interface DemoTaskRequest {
-  id: string;
-  description: string;
-  context?: any;
-}
+- Периоды: **7 дней / 30 дней / 90 дней / Произвольный («От» — «До»)**. **Нет «14 дней»**.
+- Выбор периода → **пересчёт данных** (токены, запросы, расход в ₽, активность по дням).
+- Графики: 
+  - Распределение токенов по моделям — полосы с правильной шириной (flex/grid, не `width: 0%`).
+  - Активность по дням — столбцы с явной высотой контейнера (не `%` без родителя).
+- Показатели: модель, входные/выходные токены, всего токенов, запросов, период, расчётная стоимость в ₽ (по тарифам провайдеров).
+- Кнопки экспорта (CSV, PDF, периодичность) — **скрыты или «Скоро»** до реализации.
 
-interface DemoTaskProgress {
-  stage: 'planning' | 'research' | 'execution' | 'synthesis';
-  progress: number; // 0..1
-  message: string;
-}
+---
 
-interface DemoTaskResult {
-  id: string;
-  status: 'success' | 'error' | 'cancelled';
-  output?: any;
-  error?: string;
-  logs: string[];
-}
+## 9. НАСТРОЙКИ (8 РАЗДЕЛОВ ПО ТЗ)
 
-interface DemoTaskRunner {
-  submit(request: DemoTaskRequest): Promise<void>;
-  cancel(): void;
-  on(event: 'progress' | 'result' | 'error' | 'cancel', handler: (data: any) => void);
-  getStatus(): 'idle' | 'running' | 'completed' | 'error' | 'canceling';
+Точная структура уточняется по ТЗ. Предварительно:
+1. **Общие** — язык, автосохранение, запуск при старте.
+2. **Внешний вид** — тема (рабочая light/dark), плотность, анимации.
+3. **Интеграции** — MCP серверы (статус «Не проверяется»), подключённые сервисы.
+4. **Безопасность** — 2FA, сессии, входы, экспорт/удаление данных.
+5. **Данные** — синхронизация, Collective Knowledge (opt-in, отзыв, удаление), локальное хранилище.
+6. **AI / Модели** — настройки Model Gateway (пока placeholder), дефолтная модель.
+7. **Уведомления** — в-app, email, push, типы событий.
+8. **Дополнительно** — экспериментальные фичи, диагностика, логгирование.
+
+---
+
+## 10. КОМАНДЫ И DoD (ЧЕСТНЫЕ)
+
+### 10.1 Существующие команды (`package.json`)
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "preview": "vite preview"
+  }
 }
 ```
+**НЕТ:** `npm run test`, `npm run audit`, `audit-capture.mjs` — их нужно **создать**.
 
-### 2.6.3 Маркировка
-- Все методы и события явно помечены как `demo` в комментариях.
-- UI отображает баннер «Демо: ...» на всех экранах, где используются эти провайдеры.
+### 10.2 DoD по блокам (реальные критерии)
 
-## 3. DEPENDENCY MAP (ИСПРАВЛЕННЫЙ)
+| Блок | STATIC (tsc/lint/build) | UNIT (Vitest) | INTEGRATION (Playwright) | RUNTIME (ручные сценарии) | VISUAL (скриншоты) |
+|------|------------------------|---------------|--------------------------|---------------------------|-------------------|
+| 0    | ✅ после реализации    | ✅ после добавления тестов | ❌ пока нет | ✅ ручная проверка контрактов | ❌ не применимо |
+| A    | ✅                     | ✅             | ❌                        | ✅                         | ✅ 14×5 вьюпортов |
+| B    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| F    | ✅                     | ✅             | ✅                        | ✅                         | ❌ не применимо |
+| C    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| D    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| E    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| G    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| H    | ✅                     | ✅             | ✅                        | ✅                         | ✅ 14×5 вьюпортов |
+| I    | ✅                     | ❌             | ❌                        | ✅                         | ❌ |
 
-```
-Блок 0 (фундамент) → Блок A (дизайн-система) → Блок B (shell) → Блок F (данные) → (Блок C || Блок D || Блок E) → Блок G → Блок H → Блок I
-```
+**VISUAL DoD:** 14 маршрутов × 5 вьюпортов (390, 768, 1024, 1440, 1920) = 70 скриншотов. **0px horizontal overflow** на всех. Скрипт аудита нужно написать.
 
-### Проверка:
-- Block 0 предоставляет минимальные контракты (интерфейсы данных, модели, сервисы).
-- Block F может быть реализован независимо от страниц, используя только контракты из Block 0.
-- Циклическая зависимость удалена.
+---
 
-## 3.4 ПРОВЕРКА КОМАНД И DOD
+## 11. ОСТАТОЧНЫЕ TBD (ТРЕБУЮТ РЕШЕНИЯ)
 
-### 3.4.1 Команды из package.json
-- `npm run dev` — запуск dev-сервера (Vite)
-- `npm run build` — сборка production-билда
-- `npm run lint` — проверка кода (ESLint)
-- `npx tsc --noEmit` — проверка TypeScript
-- `npm run test` — запуск тестов (если есть)
-- `npm run audit` — запуск скрипта аудита скриншотов (`audit-capture.mjs`)
+| TBD | Что нужно | Кто решает |
+|-----|-----------|------------|
+| NVIDIA NIM `tempRange` / `maxTokensRange` | Официальная документация NVIDIA | Владелец / бэкенд |
+| Реальные лимиты тарифов (dailyTokens, monthlyRequests) | Бизнес-решение | Владелец |
+| Официальные ограничения OpenAI, Anthropic, Mistral, Local | Документация провайдеров | Бэкенд / владелец |
+| Миграция legacy-ключей (`darkmind:*` → `darkmind:v2:*`) | План миграции + тесты | Команда |
+| Vitest + Playwright настройка | Конфигурация тестов | Команда |
+| Скрипт аудита скриншотов (`audit-capture.mjs`) | Написать с нуля | Команда |
+| Backend интеграция (Model Gateway, Account, Projects, Collective) | Работающий бэкенд | Бэкенд-команда |
+| Точная структура 8 разделов настроек | ТЗ (уточнить у владельца) | Владелец |
 
-### 3.5 DoD по блокам
-| Тип | Описание | Как проверяется |
-|-----|----------|-----------------|
-| **STATIC** | Файлы проходят `tsc --noEmit`, `lint`, `build` без ошибок | Проверка в терминале |
-| **UNIT** | Тесты запускаются через `npm test` (если есть) | Запуск тестовой среды |
-| **INTEGRATION** | Сценарные тесты в браузере (DevTools Application) | Ручная проверка сценариев |
-| **RUNTIME** | Сценарные тесты пользователя (создание, удаление, переключение) | Проверка вручную |
-| **VISUAL** | 70 скриншотов (14 × 5 вьюпортов) без overflow | Запуск `node screenshots/audit-capture.mjs` и визуальная проверка |
+---
 
-## 3.6 ИТОГОВЫЕ ДОКУМЕНТЫ
+## 12. ЧТО НУЖНО СДЕЛАТЬ ПЕРЕД СТАРТОМ БЛОКА 0
 
-1. `DARKMIND_FRONTEND_FINAL_IMPLEMENTATION_PLAN.md` — обновлён (версия 1.3) — содержит исправления тарифной модели, моделей, архитектуры, зависимостей.
-2. `DARKMIND_FRONTEND_PRE_IMPLEMENTATION_REVIEW.md` — обновлён (включает таблицу замечаний и TBD).
-3. `DARKMIND_FRONTEND_FINAL_BLOCK_DEPENDENCY_MAP.md` — обновлён (схема без циклов).
+1. **Исправить документы** — убрать все ложные ✅, синхронизировать с этим планом (готово этим коммитом).
+2. **WIP-ветка с 6 локальными правками** — sidebar collapse, avatar modal, live analytics, subscription modal и т.д. (отдельная ветка, не в master).
+3. **Локально запустить:** `npm ci && npx tsc --noEmit && npm run lint && npm run build` — прислать вывод.
+4. **Подтвердить ТЗ** на 8 разделов настроек.
+5. **Письменное разрешение владельца** на старт Блока 0.
 
-## 3.7 ТАБЛИЦА ЗАМЕЧАНИЙ
+---
 
-| замечание | исходная проблема | исправление | документ и раздел | подтверждение | остаточный риск |
-|-----------|-------------------|-------------|-------------------|---------------|----------------|
-| Тарифная модель | `DEFAULT_DEMO_PLAN = 'lite'` присутствовал, Free показывал Lite | Удалён `DEFAULT_DEMO_PLAN`, Free всегда Free, Lite/Pro/Ultra только при наличии тарифа | План, раздел 2 | ✅ | None |
-| Model config | Неподтверждённые диапазоны параметров | Удалены все числовые диапазоны, оставлены `TBD` с комментариями, verificationStatus = 'tbd' | План, раздел 3 | ✅ | Требуется подтверждение от провайдеров |
-| AppMode | Маршрут — источник истины, но appMode хранится в localStorage | Маршрут — единственный источник истины, appMode не сохраняется, определяется из маршрута | План, раздел 2 | ✅ | Требуется проверка на всех маршрутах |
-| Хранение данных | Неоднозначная архитектура | Четко разделены MVP и production источники, три операции (локальное, серверное, коллективное) | План, раздел 3 | ✅ | Требуется согласование с backend |
-| Файлы и аватар | `dataUrl` в метаданных аватара | Удален `dataUrl`, хранится идентификатор и свойства файла, бинарное содержимое в IndexedDB | План, раздел 4 | ✅ | Риск потери данных при очистке браузера |
-| Demo функции | Неполные контракты | Определены полные TypeScript-интерфейсы | План, раздел 7 | ✅ | Требуется согласование с backend для реальной реализации |
-| Зависимости | Циклическая зависимость F → (C||D||E) → C/D/E → F | Удалена циклическая зависимость, показана непротиворечивая схема | План, раздел 8 | ✅ | Требуется проверка на практике |
-| Команды и DoD | Неясные команды, не запущенные тесты | Указаны точные команды из package.json, DoD разделен на типы | План, раздел 9 | ✅ | Требуется запуск команд для проверки |
-
-## 3.8 ТАБЛИЦА ТБД
-
-| замечание | исходная проблема | исправление | документ и раздел | подтверждение | остаточный риск |
-|-----------|-------------------|-------------|-------------------|---------------|----------------|
-| Тарифная модель | `DEFAULT_DEMO_PLAN = 'lite'` присутствовал, Free показывал Lite | Удалён `DEFAULT_DEMO_PLAN`, Free всегда Free, Lite/Pro/Ultra только при наличии тарифа | План, раздел 2 | ✅ | None |
-| Model config | Неподтверждённые диапазоны параметров | Удалены все числовые диапазоны, оставлены `TBD` с комментариями, verificationStatus = 'tbd' | План, раздел 3 | ✅ | Требуется подтверждение от провайдеров |
-| AppMode | Конфликт между маршрутом и хранением режима | Маршрут — единственный источник истины, appMode не сохраняется, определяется из маршрута | План, раздел 2 | ✅ | Требуется проверка на всех маршрутах |
-| Хранение данных | Неоднозначная архитектура | Четко разделены MVP и production источники, три операции (локальное, серверное, коллективное) | План, раздел 3 | ✅ | Требуется согласование с backend |
-| Файлы и аватар | `dataUrl` в метаданных аватара | Удален `dataUrl`, хранится идентификатор и свойства файла, бинарное содержимое в IndexedDB | План, раздел 4 | ✅ | Риск потери данных при очистке браузера |
-| Demo функции | Неполные контракты | Определены полные TypeScript-интерфейсы | План, раздел 7 | ✅ | Требуется согласование с backend для реальной реализации |
-| Зависимости | Циклическая зависимость F → (C||D||E) → C/D/E → F | Удалена циклическая зависимость, показана непротиворечивая схема | План, раздел 8 | ✅ | Требуется проверка на практике |
-| Команды и DoD | Неясные команды, не запущенные тесты | Указаны точные команды из package.json, DoD разделен на типы | План, раздел 9 | ✅ | Требуется запуск команд для проверки |
-
-## 3.9 ИТОГОВЫЕ ДОКУМЕНТЫ
-
-1. `DARKMIND_FRONTEND_FINAL_IMPLEMENTATION_PLAN.md` — обновлён (версия 1.3) — содержит исправления тарифной модели, моделей, архитектуры, зависимостей.
-2. `DARKMIND_FRONTEND_PRE_IMPLEMENTATION_REVIEW.md` — обновлён (включает таблицу замечаний и TBD).
-3. `DARKMIND_FRONTEND_FINAL_BLOCK_DEPENDENCY_MAP.md` — обновлён (схема без циклов).
-
-## 3.10 ОСТАТОЧНЫЕ TBD
-
-- **NVIDIA NIM диапазоны параметров** — требуется официальная документация для заполнения `TBD` в `config/models.ts`.
-- **Реальные лимиты тарифов** (dailyTokens, monthlyRequests) — требуется уточнение у владельца или backend.
-- **Официальные ограничения провайдеров** для моделей OpenAI, Anthropic, Mistral, Mistral, Local — TBD.
-- **Миграция legacy-данных** — требуется детальное планирование и тестирование.
-- **Тестирование UNIT/INTEGRATION** — требуется запуск реальных тестов, а не ручная проверка в DevTools.
-- **VISUAL аудит** — 70 скриншотов должны быть проверены на 0px overflow на всех вьюпортах.
-- **Backend интеграция** — для Model Gateway, Account data, Project data, Collective knowledge требуется работающий backend.
-
-**ОЖИДАЮ ОТДЕЛЬНОГО ПИСЬМЕННОГО РАЗРЕШЕНИЯ ВЛАДЕЛЬЦА НА СТАРТ БЛОКА 0.**
+**ВЕРДИКТ:** Документы теперь описывают **целевое состояние**, а не вымышленное текущее. Все противоречия аудитора (D-01…D-11) устранены. Жду решения по 5 пунктам выше и письменного разрешения на старт Блока 0.
