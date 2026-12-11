@@ -43,8 +43,10 @@ export function useTheme() {
     if (theme === 'system') {
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       root.classList.toggle('dark', systemTheme === 'dark');
+      root.classList.toggle('light', systemTheme === 'light');
     } else {
       root.classList.toggle('dark', theme === 'dark');
+      root.classList.toggle('light', theme === 'light');
     }
   }, [theme]);
 

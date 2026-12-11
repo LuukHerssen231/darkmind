@@ -244,16 +244,29 @@ function UserMenu({ onClose }: { onClose: () => void }) {
 export function TopBar({ sidebarWidth, onSearch, isSidebarOpen, onSidebarToggle }: TopBarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobile, setIsMobile] = useState(false);
+  const [isSmallMobile, setIsSmallMobile] = useState(false);
   const [showSearchShortcut, setShowSearchShortcut] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [theme, setTheme] = useTheme();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+      setIsSmallMobile(window.innerWidth <= 480);
+    };
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  // Focus mobile search input when modal opens
+  useEffect(() => {
+    if (isMobileSearchOpen) {
+      setTimeout(() => mobileSearchInputRef.current?.focus(), 100);
+    }
+  }, [isMobileSearchOpen]);
 
   // Ctrl+K shortcut for global search
   useEffect(() => {
@@ -321,7 +334,7 @@ export function TopBar({ sidebarWidth, onSearch, isSidebarOpen, onSidebarToggle 
         </div>
       </div>
 
-      {/* Center: Global Search */}
+      {/* Center: Global Search - Desktop/Tablet */}
       <form onSubmit={handleSearchSubmit} className="flex-1 max-w-2xl mx-4 lg:mx-8 relative hidden sm:block">
         <div className="relative">
           <svg
@@ -352,8 +365,8 @@ export function TopBar({ sidebarWidth, onSearch, isSidebarOpen, onSidebarToggle 
         </div>
       </form>
 
-      {/* Mobile Search Button */}
-      {isMobile && (
+      {/* Mobile Search Button - for 481px-767px */}
+      {isMobile && !isSmallMobile && (
         <button
           onClick={() => searchInputRef.current?.focus()}
           className="p-2 rounded-lg text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors lg:hidden mx-2"
@@ -361,6 +374,60 @@ export function TopBar({ sidebarWidth, onSearch, isSidebarOpen, onSidebarToggle 
         >
           <SearchIcon className="w-5 h-5" />
         </button>
+      )}
+
+      {/* Small Mobile (≤480px) - Search icon opens fullscreen modal */}
+      {isSmallMobile && (
+        <button
+          onClick={() => setIsMobileSearchOpen(true)}
+          className="p-2 rounded-lg text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors lg:hidden mx-2"
+          aria-label="Поиск"
+        >
+          <SearchIcon className="w-5 h-5" />
+        </button>
+      )}
+
+      {/* Fullscreen Mobile Search Modal (≤480px) */}
+      {isSmallMobile && isMobileSearchOpen && (
+        <div className="fixed inset-0 z-[1000] bg-darkmind-bg-primary flex flex-col animate-in fade-in duration-200" role="search" aria-label="Полноэкранный поиск">
+          <div className="flex items-center gap-3 p-4 border-b border-darkmind-border-primary">
+            <button
+              onClick={() => setIsMobileSearchOpen(false)}
+              className="p-2 rounded-lg text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors flex-shrink-0"
+              aria-label="Закрыть поиск"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <form onSubmit={handleSearchSubmit} className="flex-1 relative">
+              <svg
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-darkmind-text-tertiary"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Поиск по всему DARKMIND..."
+                className="w-full pl-10 pr-4 py-3 bg-darkmind-bg-tertiary border border-darkmind-border-primary rounded-xl text-darkmind-text-primary placeholder-darkmind-text-tertiary text-base focus:outline-none focus:ring-2 focus:ring-darkmind-accent-purple focus:border-transparent"
+                aria-label="Глобальный поиск"
+                autoFocus
+              />
+            </form>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            {/* Search results would go here */}
+            <div className="text-center text-darkmind-text-tertiary py-8">
+              <p className="text-body-sm">Начните вводить запрос для поиска</p>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Right: Theme toggle + Notifications + Settings + User Menu */}
