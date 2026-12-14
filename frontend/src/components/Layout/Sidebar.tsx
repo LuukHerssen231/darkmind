@@ -157,28 +157,24 @@ export function Sidebar({
     {
       id: 'free' as const,
       name: 'Free',
-      price: '0 ₽/мес',
       description: 'Базовый доступ к DARKMIND',
       features: ['Базовые запросы', 'История сообщений', 'Экспорт чатов'],
     },
     {
       id: 'lite' as const,
       name: 'Lite',
-      price: '299 ₽/мес',
       description: 'Для комфортной повседневной работы',
       features: ['Всё из Free', 'Приоритетная очередь', 'Больше токенов'],
     },
     {
       id: 'pro' as const,
       name: 'Pro',
-      price: '799 ₽/мес',
       description: 'Полный набор функций для команд',
       features: ['Всё из Lite', 'Режим DARKMIND', 'Обучение на файлах', 'Аналитика в реальном времени'],
     },
     {
       id: 'ultra' as const,
       name: 'Ultra',
-      price: '1 999 ₽/мес',
       description: 'Безлимит и приоритетная поддержка',
       features: ['Всё из Pro', 'Безлимит запросов', 'Приватные модели', 'Поддержка 24/7'],
     },
@@ -493,7 +489,6 @@ export function Sidebar({
                     </span>
                   )}
                   <span className="text-h5 font-semibold text-darkmind-text-primary">{tier.name}</span>
-                  <span className="text-h3 font-bold text-darkmind-text-primary">{tier.price}</span>
                   <p className="text-caption text-darkmind-text-secondary leading-relaxed">{tier.description}</p>
                 </div>
                 <div className="mt-4 space-y-2">
