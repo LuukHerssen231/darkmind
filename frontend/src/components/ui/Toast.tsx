@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState, createContext, useCallback } from 'react';
+import { ReactNode, useEffect, useState, useContext, createContext, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { Button } from './Button';
@@ -195,3 +195,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export { ToastContext };
+
+export function useToast() {
+  const context = useContext(ToastContext);
+  if (!context) {
+    throw new Error('useToast must be used within ToastProvider');
+  }
+  return context;
+}
