@@ -4,6 +4,8 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useMode } from '@/lib/useMode';
 import { useLocalStorage } from '@/lib/usePersistence';
+import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/utils';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -46,7 +48,7 @@ export function Sidebar({
   const [isMobile, setIsMobile] = useState(false);
   const { mode: currentMode } = useMode();
   const [userStatus] = useLocalStorage<'online' | 'away' | 'busy'>('darkmind-user-status', 'online');
-  // userStatus setter intentionally unused - status changes via Settings (future)
+  const { user } = useAuth();
 
   // Compute active state based on current location
   const isPathActive = (path: string) => {
@@ -77,26 +79,36 @@ export function Sidebar({
     onClose?.();
   };
 
-  const sidebarWidth = isCollapsed ? 'w-[72px]' : 'w-[280px]';
+  const sidebarWidth = isCollapsed
+    ? 'w-[var(--sidebar-width-collapsed)]'
+    : 'w-[var(--sidebar-width-expanded)]';
   const mobileClasses = isMobile
     ? `fixed inset-y-0 left-0 z-[800] transform transition-transform duration-300 ease-in-out lg:static lg:z-auto lg:translate-x-0 ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`
     : '';
 
-  // Determine active item for nav items
+  // Determine active state for nav items
   const getActiveItem = (itemId: string) => {
     if (itemId === 'darkmind' && (activeItem === 'modes' || activeItem === 'darkmind-hub')) return true;
     if (itemId === 'workspace' && activeItem === 'workspace') return true;
     return activeItem === itemId;
   };
 
+  const displayName = user?.email?.split('@')[0] || 'User';
+  const initials = displayName.slice(0, 2).toUpperCase();
+  const tierLabel = user?.tier === 'Free' ? 'Free' : user?.tier === 'Pro' ? 'Pro' : 'Enterprise';
+  const tierColor = user?.tier === 'Free' ? 'text-gray-400' : user?.tier === 'Pro' ? 'text-darkmind-accent-purple' : 'text-yellow-400';
+
+  // Avatar size based on collapse state
+  const avatarSize = isCollapsed ? 'avatar-xs' : 'avatar-md';
+
   return (
     <aside
       className={`bg-darkmind-bg-secondary border-r border-darkmind-border-primary flex flex-col ${sidebarWidth} ${mobileClasses}`}
       role="navigation"
       aria-label="Main navigation"
-      style={{ boxShadow: isMobile && isOpen ? 'var(--shadow-xl)' : 'none' }}
+      style={{ boxShadow: isMobile && isOpen ? 'var(--shadow-xl)' : 'var(--shadow-sm)' }}
     >
       {/* Top Section - Brand & Quick Actions */}
       <div className="flex flex-col h-14 border-b border-darkmind-border-primary px-3">
@@ -124,8 +136,8 @@ export function Sidebar({
               onClick={() => handleNavClick('workspace')}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
                 getActiveItem('workspace')
-                  ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
-                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
+                  ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
+                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'}
               }`}
               aria-current={getActiveItem('workspace') ? 'page' : undefined}
             >
@@ -137,8 +149,8 @@ export function Sidebar({
               onClick={() => handleNavClick('darkmind')}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
                 getActiveItem('darkmind') || getActiveItem('modes')
-                  ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
-                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
+                  ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
+                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'}
               }`}
               aria-current={getActiveItem('darkmind') || getActiveItem('modes') ? 'page' : undefined}
             >
@@ -155,8 +167,8 @@ export function Sidebar({
               onClick={() => handleNavClick('workspace')}
               className={`flex items-center justify-center px-3 py-2.5 rounded-lg transition-all ${
                 getActiveItem('workspace')
-                  ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
-                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
+                  ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
+                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'}
               }`}
               aria-current={getActiveItem('workspace') ? 'page' : undefined}
               title="AI Workspace"
@@ -168,8 +180,8 @@ export function Sidebar({
               onClick={() => handleNavClick('darkmind')}
               className={`flex items-center justify-center px-3 py-2.5 rounded-lg transition-all ${
                 getActiveItem('darkmind') || getActiveItem('modes')
-                  ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
-                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
+                  ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
+                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'}
               }`}
               aria-current={getActiveItem('darkmind') || getActiveItem('modes') ? 'page' : undefined}
               title="DARKMIND"
@@ -189,14 +201,14 @@ export function Sidebar({
             onClick={() => handleNavClick(item.id)}
             className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
               isPathActive(item.href)
-                ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
+                ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
                 : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
             } ${isCollapsed ? 'justify-center' : ''}`}
             title={isCollapsed ? item.label : undefined}
             aria-current={isPathActive(item.href) ? 'page' : undefined}
           >
             <span className="text-lg flex-shrink-0">{item.icon}</span>
-            {!isCollapsed && <span className="font-medium text-body-sm">{item.label}</span>}
+            {!isCollapsed && <span className="font-medium text-body-sm truncate">{item.label}</span>}
           </NavLink>
         ))}
 
@@ -229,8 +241,8 @@ export function Sidebar({
         {!isCollapsed && (
           <div className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-darkmind-bg-hover transition-colors">
             <div className="relative flex-shrink-0">
-              <div className="avatar avatar-md bg-darkmind-accent-purple-light text-darkmind-accent-purple">
-                AC
+              <div className={"avatar " + avatarSize + " bg-gradient-to-br from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse"}>
+                {initials}
               </div>
               <span
                 className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-darkmind-bg-secondary ${
@@ -241,8 +253,11 @@ export function Sidebar({
               />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-body-sm text-darkmind-text-primary truncate">Alex Chen</p>
-              <p className="text-caption text-darkmind-text-tertiary truncate">alex@darkmind.example</p>
+              <p className="font-medium text-body-sm text-darkmind-text-primary truncate">{displayName}</p>
+              <div className="flex items-center gap-1">
+                <span className="text-caption text-darkmind-text-tertiary truncate">{user?.email}</span>
+                <span className={cn("text-caption", tierColor)}>• {tierLabel}</span>
+              </div>
             </div>
             <button
               className="p-1.5 rounded-lg text-darkmind-text-tertiary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary transition-colors"
@@ -264,7 +279,9 @@ export function Sidebar({
             title="Profile"
             aria-label="Profile"
           >
-            <div className="avatar avatar-sm bg-darkmind-accent-purple-light text-darkmind-accent-purple">AC</div>
+            <div className={"avatar " + avatarSize + " bg-gradient-to-br from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse"}>
+              {initials}
+            </div>
           </NavLink>
         )}
 
@@ -277,14 +294,14 @@ export function Sidebar({
               onClick={() => handleNavClick(item.id)}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
                 isPathActive(item.href)
-                  ? 'bg-darkmind-accent-purple-light text-darkmind-accent-purple'
-                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'
+                  ? 'bg-gradient-to-r from-darkmind-accent-primary to-darkmind-accent-primary-strong text-darkmind-text-inverse hover:shadow-accent-glow text-darkmind-text-inverse'
+                  : 'text-darkmind-text-secondary hover:bg-darkmind-bg-hover hover:text-darkmind-text-primary'}
               } ${isCollapsed ? 'justify-center' : ''}`}
               title={isCollapsed ? item.label : undefined}
               aria-current={isPathActive(item.href) ? 'page' : undefined}
             >
               <span className="text-lg flex-shrink-0">{item.icon}</span>
-              {!isCollapsed && <span className="font-medium text-body-sm">{item.label}</span>}
+              {!isCollapsed && <span className="font-medium text-body-sm truncate">{item.label}</span>}
             </NavLink>
           ))}
         </div>
